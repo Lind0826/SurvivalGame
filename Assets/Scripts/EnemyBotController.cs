@@ -35,6 +35,8 @@ public class EnemyBotController : MonoBehaviour
 
     private void Update()
     {
+        if (GameFlowManager.Instance != null && GameFlowManager.Instance.currentState != GameFlowManager.FlowState.Playing)
+            return;
         if (currentHp <= 0f || target == null) return;
         if (attackTimer > 0f) attackTimer -= Time.deltaTime;
 

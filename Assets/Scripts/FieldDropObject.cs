@@ -22,9 +22,13 @@ public class FieldDropObject : MonoBehaviour
             {
                 Debug.Log("=== 보스 처치! 필드 클리어 및 결과창 보상 지급 ===");
                 SpiritRewardManager.Instance?.ClaimPendingCardsToInventory();
+                gameObject.SetActive(false);
+                GameFlowManager.Instance?.ShowResult("필드 클리어");
             }
-
-            gameObject.SetActive(false);
+            else
+            {
+                gameObject.SetActive(false);
+            }
         }
     }
 }

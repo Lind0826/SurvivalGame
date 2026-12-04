@@ -17,11 +17,13 @@ public class BattleManager : MonoBehaviour
 
         if (isPlayer)
         {
-            Debug.Log("=== 대전 패배! (패자 보상 지급 예정) ===");
+            Debug.Log("=== 대전 패배! ===");
+            GameFlowManager.Instance?.ShowResult("대전 패배");
         }
         else
         {
-            Debug.Log("=== 대전 승리! (승자 +1등급 보상 지급 예정) ===");
+            Debug.Log("=== 대전 승리! ===");
+            GameFlowManager.Instance?.ShowResult("대전 승리");
         }
     }
 }
