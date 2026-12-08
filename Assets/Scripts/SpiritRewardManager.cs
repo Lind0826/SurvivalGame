@@ -1,3 +1,4 @@
+
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -5,7 +6,7 @@ using UnityEngine;
 public class SpiritCard
 {
     public ElementType element;
-    public int grade; // 0 = 기본 등급, 1 = +1 등급, 2 = +2 등급
+    public int grade;
 
     public SpiritCard(ElementType element, int grade)
     {
@@ -23,11 +24,16 @@ public class SpiritRewardManager : MonoBehaviour
 {
     public static SpiritRewardManager Instance { get; private set; }
 
-    // 판 안에서만 쌓이는 임시 정령 카드 목록
+    // 임시 보상 카드
     private readonly List<SpiritCard> pendingCards = new List<SpiritCard>();
 
-    // 실제 보유 정령 카드 인벤토리
-    public List<SpiritCard> OwnedCards { get; private set; } = new List<SpiritCard>();
+    // 실제 보유 카드
+    public List<SpiritCard> OwnedCards { get; private set; }
+        = new List<SpiritCard>();
+
+    // 장착 슬롯 3개
+    public SpiritCard[] EquippedCards { get; private set; }
+        = new SpiritCard[3];
 
     private void Awake()
     {
@@ -36,32 +42,91 @@ public class SpiritRewardManager : MonoBehaviour
             Destroy(gameObject);
             return;
         }
+
         Instance = this;
         DontDestroyOnLoad(gameObject);
     }
 
+    // 임시 카드 획득
     public void AddPendingCard(ElementType element, int grade = 0)
     {
         SpiritCard card = new SpiritCard(element, grade);
         pendingCards.Add(card);
-        Debug.Log($"임시 정령 카드 획득(결과창 지급 대기): {card} (현재 임시 {pendingCards.Count}장)");
+
+        Debug.Log($"임시 카드 획득: {card}");
     }
 
-    // 결과창 진입(클리어 또는 사망) 시 호출
+    // 결과창에서 카드 지급
     public void ClaimPendingCardsToInventory()
     {
         foreach (var card in pendingCards)
         {
             OwnedCards.Add(card);
         }
-        Debug.Log($"결과창 보상 확정! 획득 {pendingCards.Count}장 / 총 보유 {OwnedCards.Count}장");
+
+        Debug.Log($"카드 지급 완료! 총 보유: {OwnedCards.Count}장");
+
         pendingCards.Clear();
     }
 
-    // 중간 퇴장 시 임시 목록 폐기
+    // 중간 퇴장 시 임시 카드 폐기
     public void DiscardPendingCards()
     {
-        Debug.Log($"중간 퇴장: 임시 정령 카드 {pendingCards.Count}장 폐기");
         pendingCards.Clear();
+    }
+
+    // 카드 장착
+    public bool EquipCard(int slotIndex, SpiritCard card)
+    {
+        if (slotIndex < 0 || slotIndex >= 3)
+            return false;
+
+        if (card == null || !OwnedCards.Contains(card))
+            return false;
+
+        // 이미 다른 슬롯에 장착된 카드인지 확인
+        if (IsEquipped(card))
+            return false;
+
+        // 해당 슬롯이 비어 있는지 확인
+        if (EquippedCards[slotIndex] != null)
+            return false;
+
+        EquippedCards[slotIndex] = card;
+
+        Debug.Log($"카드 장착 완료: 슬롯 {slotIndex + 1} / {card}");
+
+        return true;
+    }
+
+    // 카드 장착 해제
+    public bool UnequipCard(int slotIndex)
+    {
+        if (slotIndex < 0 || slotIndex >= 3)
+            return false;
+
+        if (EquippedCards[slotIndex] == null)
+            return false;
+
+        Debug.Log($"카드 장착 해제: {EquippedCards[slotIndex]}");
+
+        EquippedCards[slotIndex] = null;
+
+        return true;
+    }
+
+    // 특정 카드가 장착되어 있는지 확인
+    public bool IsEquipped(SpiritCard card)
+    {
+        if (card == null)
+            return false;
+
+        foreach (var equipped in EquippedCards)
+        {
+            if (equipped == card)
+                return true;
+        }
+
+        return false;
     }
 }

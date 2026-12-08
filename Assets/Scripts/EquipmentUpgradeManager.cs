@@ -1,16 +1,40 @@
+
 using System.Collections.Generic;
 using UnityEngine;
 
+// 장비가 캐릭터에게 제공하는 능력치 보너스
+[System.Serializable]
+public class EquipmentStatBonus
+{
+    public float meleeDamage;
+    public float meleeCooldownReduction;
+    public float meleeKnockback;
+
+    public float rangedDamage;
+    public float rangedCooldownReduction;
+
+    public float magicDamage;
+    public float magicProjectileSpeed;
+
+    public float damageReduction;
+    public float maxHpBonus;
+    public float hpRegenPerSecond;
+
+    public float walkSpeedBonus;
+    public float maxSprintSpeedBonus;
+}
+
+// 장착 아이템 데이터
 [System.Serializable]
 public class EquippedItem
 {
     public string itemName;
+    public EquipmentType equipmentType;
     public ElementType element;
     public int enhanceLevel; // 0 ~ 3
 
     public float GetStatBonus()
     {
-        // 강화 단계별 능력치 보너스(원하는 수치로 조절 가능)
         return enhanceLevel switch
         {
             1 => 10f,
@@ -25,10 +49,30 @@ public class EquipmentUpgradeManager : MonoBehaviour
 {
     public static EquipmentUpgradeManager Instance { get; private set; }
 
-    [Header("테스트용 장착 아이템(무기/방어구/마법진)")]
-    public EquippedItem weapon = new EquippedItem { itemName = "불꽃 검", element = ElementType.Fire, enhanceLevel = 0 };
-    public EquippedItem armor = new EquippedItem { itemName = "물결 갑옷", element = ElementType.Water, enhanceLevel = 0 };
-    public EquippedItem magicCircle = new EquippedItem { itemName = "불꽃 마법진", element = ElementType.Fire, enhanceLevel = 0 };
+    [Header("테스트용 장착 아이템")]
+    public EquippedItem weapon = new EquippedItem
+    {
+        itemName = "불꽃 검",
+        equipmentType = EquipmentType.Sword,
+        element = ElementType.Fire,
+        enhanceLevel = 0
+    };
+
+    public EquippedItem armor = new EquippedItem
+    {
+        itemName = "물결 갑옷",
+        equipmentType = EquipmentType.Armor,
+        element = ElementType.Water,
+        enhanceLevel = 0
+    };
+
+    public EquippedItem magicCircle = new EquippedItem
+    {
+        itemName = "불꽃 마법진",
+        equipmentType = EquipmentType.None,
+        element = ElementType.Fire,
+        enhanceLevel = 0
+    };
 
     private void Awake()
     {
@@ -37,11 +81,71 @@ public class EquipmentUpgradeManager : MonoBehaviour
             Destroy(gameObject);
             return;
         }
+
         Instance = this;
         DontDestroyOnLoad(gameObject);
     }
 
-    // 테스트 편의용: 정령 카드 N장 지급
+    // 장비 종류와 강화 단계에 따른 능력치 계산
+    public EquipmentStatBonus GetEquipmentBonus(EquippedItem item)
+    {
+        EquipmentStatBonus bonus = new EquipmentStatBonus();
+
+        if (item == null) return bonus;
+
+        int level = Mathf.Clamp(item.enhanceLevel, 0, 3);
+
+        switch (item.equipmentType)
+        {
+            case EquipmentType.Sword:
+                bonus.meleeDamage = 4f * level;
+                bonus.meleeCooldownReduction = 0.03f * level;
+                break;
+
+            case EquipmentType.Axe:
+                bonus.meleeDamage = 6f * level;
+                bonus.meleeKnockback = 2f * level;
+                break;
+
+            case EquipmentType.Staff:
+                bonus.magicDamage = 3f * level;
+                bonus.magicProjectileSpeed = 0.75f * level;
+                break;
+
+            case EquipmentType.Bow:
+                bonus.rangedDamage = 4f * level;
+                bonus.rangedCooldownReduction = 0.15f * level;
+                break;
+
+            case EquipmentType.Armor:
+                bonus.damageReduction = 0.05f * level;
+                break;
+
+            case EquipmentType.Shield:
+                bonus.maxHpBonus = 10f * level;
+                bonus.damageReduction = 0.03f * level;
+                break;
+
+            case EquipmentType.Pendant:
+                bonus.hpRegenPerSecond = 0.5f * level;
+                break;
+
+            case EquipmentType.Boots:
+                bonus.walkSpeedBonus = 0.3f * level;
+                bonus.maxSprintSpeedBonus = 0.5f * level;
+                break;
+        }
+
+        return bonus;
+    }
+
+    // 마법진은 공통 장비이므로 추가 능력치를 제공하지 않는다.
+    public EquipmentStatBonus GetMagicCircleBonus(EquippedItem item)
+    {
+        return new EquipmentStatBonus();
+    }
+
+    // 테스트용 정령 카드 지급
     public void GiveTestCards(ElementType element, int grade, int count)
     {
         var mgr = SpiritRewardManager.Instance;
@@ -51,21 +155,24 @@ public class EquipmentUpgradeManager : MonoBehaviour
         {
             mgr.OwnedCards.Add(new SpiritCard(element, grade));
         }
+
         Debug.Log($"테스트 카드 지급: {element} {grade}등급 {count}장 (총 보유: {mgr.OwnedCards.Count}장)");
     }
 
-    // 정령 카드 합성: 같은 속성 + 같은 등급 2장 -> 등급+1 카드 1장
+    // 정령 카드 2장 합성
     public bool FuseSpiritCards(ElementType element, int grade)
     {
         var mgr = SpiritRewardManager.Instance;
         if (mgr == null) return false;
 
         List<SpiritCard> matching = new List<SpiritCard>();
+
         foreach (var card in mgr.OwnedCards)
         {
             if (card.element == element && card.grade == grade)
             {
                 matching.Add(card);
+
                 if (matching.Count == 2) break;
             }
         }
@@ -81,14 +188,16 @@ public class EquipmentUpgradeManager : MonoBehaviour
 
         SpiritCard upgradedCard = new SpiritCard(element, grade + 1);
         mgr.OwnedCards.Add(upgradedCard);
+
         Debug.Log($"합성 성공! {upgradedCard} 획득 (총 보유: {mgr.OwnedCards.Count}장)");
         return true;
     }
 
-    // 아이템 강화(+0 -> +3): 현재 강화 단계와 같은 등급 + 같은 속성 카드 1장 소모
+    // 장비 강화
     public bool EnhanceItem(EquippedItem item)
     {
         if (item == null) return false;
+
         if (item.enhanceLevel >= 3)
         {
             Debug.LogWarning($"{item.itemName}은 이미 최대 강화(+3)입니다.");
@@ -98,7 +207,7 @@ public class EquipmentUpgradeManager : MonoBehaviour
         var mgr = SpiritRewardManager.Instance;
         if (mgr == null) return false;
 
-        int requiredGrade = item.enhanceLevel; // +0 강화엔 0등급, +1엔 1등급, +2엔 2등급
+        int requiredGrade = item.enhanceLevel;
         SpiritCard targetCard = null;
 
         foreach (var card in mgr.OwnedCards)
@@ -118,7 +227,20 @@ public class EquipmentUpgradeManager : MonoBehaviour
 
         mgr.OwnedCards.Remove(targetCard);
         item.enhanceLevel++;
+
         Debug.Log($"강화 성공! {item.itemName} → +{item.enhanceLevel} (능력치 보너스: +{item.GetStatBonus()})");
+
         return true;
+    }
+
+    [ContextMenu("테스트 정령 카드 12장 지급")]
+    public void GiveTestSpiritCards()
+    {
+        GiveTestCards(ElementType.Fire, 0, 3);
+        GiveTestCards(ElementType.Water, 0, 3);
+        GiveTestCards(ElementType.Earth, 0, 3);
+        GiveTestCards(ElementType.Wind, 0, 3);
+
+        Debug.Log("테스트 정령 카드 총 12장 지급 완료");
     }
 }

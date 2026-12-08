@@ -83,8 +83,10 @@ public class OrbitEquipmentDisplay : MonoBehaviour
     {
         return element switch
         {
-            ElementType.Fire => new Color(1f, 0.25f, 0.2f, 1f),
-            ElementType.Water => new Color(0.25f, 0.6f, 1f, 1f),
+            ElementType.Fire => new Color(1f, 0.25f, 0.2f, 1f),   // 불: 빨강
+            ElementType.Water => new Color(0.25f, 0.6f, 1f, 1f),  // 물: 파랑
+            ElementType.Wind => new Color(0.3f, 1f, 0.3f, 1f),    // 바람: 초록
+            ElementType.Earth => new Color(1f, 0.85f, 0.2f, 1f),  // 흙: 노랑
             _ => Color.white
         };
     }

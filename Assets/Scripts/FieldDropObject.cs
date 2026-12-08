@@ -1,11 +1,34 @@
 using UnityEngine;
 
-public class FieldDropObject : MonoBehaviour
+public class FieldDropObject : MonoBehaviour, IResettable
 {
     [SerializeField] private float hp = 40f;
     [SerializeField] private ElementType dropElement = ElementType.Fire;
     [SerializeField] private int dropGrade = 0;
     [SerializeField] private bool isBoss = false;
+
+    private float initialHp;
+    private Vector3 startPosition;
+    private Rigidbody2D rb;
+
+    private void Awake()
+    {
+        initialHp = hp;
+        startPosition = transform.position;
+        TryGetComponent(out rb);   // 상자처럼 Rigidbody2D가 없는 오브젝트도 있음
+    }
+
+    // 새 판 시작 시 GameFlowManager가 호출: 체력과 위치를 처음 상태로 되돌린다
+    public void ResetState()
+    {
+        hp = initialHp;
+        transform.position = startPosition;
+        if (rb != null)
+        {
+            rb.position = startPosition;
+            rb.linearVelocity = Vector2.zero;
+        }
+    }
 
     public void TakeDamage(float amount)
     {

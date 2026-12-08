@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
-public class EnemyBotController : MonoBehaviour
+public class EnemyBotController : MonoBehaviour, IStatusReceivable, IResettable
 {
     public enum BotState { Idle, Chase, Attack }
 
@@ -13,17 +13,38 @@ public class EnemyBotController : MonoBehaviour
     [SerializeField] private float attackDamage = 12f;
     [SerializeField] private float attackCooldown = 1.0f;
 
+    [Header("공격 전조 (플레이어가 피격 직전에 회피를 입력할 시간)")]
+    [SerializeField] private float attackWindup = 0.35f;
+    [SerializeField] private Color telegraphColor = new Color(1f, 0.85f, 0.2f);
+
     [Header("체력")]
     [SerializeField] private float maxHp = 80f;
 
+    private const float KnockbackDuration = 0.2f;
+
     private Rigidbody2D rb;
+    private SpriteRenderer sr;
+    private Color baseColor = Color.white;
     private BotState state = BotState.Idle;
     private float currentHp;
     private float attackTimer;
+    private Vector3 startPosition;
+
+    private bool isWindingUp;
+    private float windupTimer;
+
+    private Vector2 knockbackVelocity;
+    private float knockbackTimer;
+    private float slowMultiplier = 1f;
+    private float slowTimer;
+    private float SlowMul => slowTimer > 0f ? slowMultiplier : 1f;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        startPosition = transform.position;
+        sr = GetComponentInChildren<SpriteRenderer>();
+        if (sr != null) baseColor = sr.color;
         currentHp = maxHp;
 
         if (target == null)
@@ -33,14 +54,54 @@ public class EnemyBotController : MonoBehaviour
         }
     }
 
+    // 새 판 시작 시 GameFlowManager가 호출: 체력·타이머·위치를 처음 상태로 되돌린다
+    public void ResetState()
+    {
+        currentHp = maxHp;
+        state = BotState.Idle;
+        attackTimer = 0f;
+
+        isWindingUp = false;
+        windupTimer = 0f;
+        SetTelegraph(false);
+
+        knockbackTimer = 0f;
+        slowTimer = 0f;
+        slowMultiplier = 1f;
+
+        transform.position = startPosition;
+        rb.position = startPosition;
+        rb.linearVelocity = Vector2.zero;
+    }
+
     private void Update()
     {
         if (GameFlowManager.Instance != null && GameFlowManager.Instance.currentState != GameFlowManager.FlowState.Playing)
             return;
         if (currentHp <= 0f || target == null) return;
+
         if (attackTimer > 0f) attackTimer -= Time.deltaTime;
+        if (slowTimer > 0f) slowTimer -= Time.deltaTime;
 
         float dist = Vector2.Distance(transform.position, target.position);
+
+        // 공격 전조 진행 중: 멈춰서 준비하다가 끝나면 타격
+        if (isWindingUp)
+        {
+            state = BotState.Attack;
+            windupTimer -= Time.deltaTime;
+            if (windupTimer <= 0f)
+            {
+                isWindingUp = false;
+                SetTelegraph(false);
+                if (dist <= attackRange * 1.3f && target.TryGetComponent<PlayerController>(out var hitPlayer))
+                {
+                    hitPlayer.TakeDamage(attackDamage);
+                }
+                Debug.Log("AI 봇 공격!");
+            }
+            return;
+        }
 
         if (dist <= attackRange)
         {
@@ -48,11 +109,9 @@ public class EnemyBotController : MonoBehaviour
             if (attackTimer <= 0f)
             {
                 attackTimer = attackCooldown;
-                if (target.TryGetComponent<PlayerController>(out var player))
-                {
-                    player.TakeDamage(attackDamage);
-                }
-                Debug.Log("AI 봇 공격!");
+                isWindingUp = true;
+                windupTimer = attackWindup;
+                SetTelegraph(true);
             }
         }
         else if (dist <= detectRange)
@@ -73,10 +132,18 @@ public class EnemyBotController : MonoBehaviour
             return;
         }
 
+        // 넉백 중에는 추적 이동보다 넉백이 우선
+        if (knockbackTimer > 0f)
+        {
+            rb.linearVelocity = knockbackVelocity;
+            knockbackTimer -= Time.fixedDeltaTime;
+            return;
+        }
+
         if (state == BotState.Chase)
         {
             Vector2 dir = ((Vector2)target.position - (Vector2)transform.position).normalized;
-            rb.linearVelocity = dir * moveSpeed;
+            rb.linearVelocity = dir * moveSpeed * SlowMul;
         }
         else
         {
@@ -97,5 +164,40 @@ public class EnemyBotController : MonoBehaviour
             BattleManager.Instance?.OnCharacterKO(false); // 봇 KO -> 플레이어 승리 알림
             gameObject.SetActive(false);
         }
+    }
+
+    // 불 속성: 넉백. 맞으면 진행 중이던 공격 전조도 취소된다.
+    public void ApplyKnockback(Vector2 direction, float force)
+    {
+        if (currentHp <= 0f) return;
+        knockbackVelocity = direction.normalized * force;
+        knockbackTimer = KnockbackDuration;
+        CancelWindup();
+    }
+
+    // 물 속성: 둔화
+    public void ApplySlow(float multiplier, float duration)
+    {
+        if (currentHp <= 0f) return;
+        slowMultiplier = Mathf.Clamp(multiplier, 0.1f, 1f);
+        slowTimer = duration;
+    }
+
+    private void CancelWindup()
+    {
+        if (!isWindingUp) return;
+        isWindingUp = false;
+        SetTelegraph(false);
+    }
+
+    private void SetTelegraph(bool on)
+    {
+        if (sr != null) sr.color = on ? telegraphColor : baseColor;
+    }
+
+    private void OnDisable()
+    {
+        isWindingUp = false;
+        if (sr != null) sr.color = baseColor;
     }
 }
