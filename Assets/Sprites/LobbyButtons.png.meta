@@ -1,0 +1,323 @@
+fileFormatVersion: 2
+guid: daad4889175edf44d989b9fab92a1c70
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -4906365692895128589
+    second: LobbyButtons_0
+  - first:
+      213: -5830986444110587316
+    second: LobbyButtons_1
+  - first:
+      213: -6591648318418455075
+    second: LobbyButtons_2
+  - first:
+      213: 5622444679140688302
+    second: LobbyButtons_3
+  - first:
+      213: -5599062496063128710
+    second: LobbyButtons_4
+  - first:
+      213: 1909859475468578371
+    second: LobbyButtons_5
+  - first:
+      213: 1961500277692945206
+    second: LobbyButtons_6
+  - first:
+      213: -4322923422203777365
+    second: LobbyButtons_7
+  - first:
+      213: 5255960675864897409
+    second: LobbyButtons_8
+  - first:
+      213: 3000705944234534628
+    second: LobbyButtons_9
+  - first:
+      213: -8841064598256615119
+    second: LobbyButtons_10
+  - first:
+      213: -2756580815422632740
+    second: LobbyButtons_11
+  - first:
+      213: 4001897220603209132
+    second: LobbyButtons_12
+  - first:
+      213: -1713536889674899134
+    second: LobbyButtons_13
+  - first:
+      213: -2436090169722445027
+    second: LobbyButtons_14
+  - first:
+      213: 5465225555008999995
+    second: LobbyButtons_15
+  - first:
+      213: -7335915805658368355
+    second: LobbyButtons_16
+  - first:
+      213: 4253026723916395340
+    second: LobbyButtons_17
+  - first:
+      213: 2057150584854005254
+    second: LobbyButtons_18
+  - first:
+      213: -267876596643126949
+    second: LobbyButtons_19
+  - first:
+      213: 274875468837727220
+    second: LobbyButtons_20
+  - first:
+      213: 4345619699080151269
+    second: LobbyButtons_21
+  - first:
+      213: -3692753116225470366
+    second: LobbyButtons_22
+  - first:
+      213: 1435050097565086249
+    second: LobbyButtons_23
+  - first:
+      213: -3749229831345576761
+    second: LobbyButtons_24
+  - first:
+      213: -5852560541599322306
+    second: LobbyButtons_25
+  - first:
+      213: -1752821368202069975
+    second: LobbyButtons_26
+  - first:
+      213: -3173297758705067676
+    second: LobbyButtons_27
+  - first:
+      213: -72052025080226872
+    second: LobbyButtons_28
+  - first:
+      213: -6453505158539539849
+    second: LobbyButtons_29
+  - first:
+      213: 7470441229565916556
+    second: LobbyButtons_30
+  - first:
+      213: 7067811642233035075
+    second: LobbyButtons_31
+  - first:
+      213: 1196403087593110950
+    second: LobbyButtons_32
+  - first:
+      213: -3876317272930475003
+    second: LobbyButtons_33
+  - first:
+      213: 8053363306189059117
+    second: LobbyButtons_34
+  - first:
+      213: 2138065083589802417
+    second: LobbyButtons_35
+  - first:
+      213: 3705887224075564633
+    second: LobbyButtons_36
+  - first:
+      213: -3490017634147172605
+    second: LobbyButtons_37
+  - first:
+      213: 8655006952395365631
+    second: LobbyButtons_38
+  - first:
+      213: 2714357580881503710
+    second: LobbyButtons_39
+  - first:
+      213: 951635612372154974
+    second: LobbyButtons_40
+  - first:
+      213: -1759144688394285233
+    second: LobbyButtons_41
+  - first:
+      213: 8086218416628967498
+    second: LobbyButtons_42
+  - first:
+      213: -8485289289607135503
+    second: LobbyButtons_43
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Button_Normal
+      rect:
+        serializedVersion: 2
+        x: 250
+        y: 483
+        width: 1275
+        height: 340
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 150, y: 65, z: 150, w: 65}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f392d8b56619ebb0800000000000000
+      internalID: -4906365692895128589
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Button_Ready
+      rect:
+        serializedVersion: 2
+        x: 68
+        y: 50
+        width: 1634
+        height: 394
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 200, y: 75, z: 200, w: 75}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c4a9ba419bc241fa0800000000000000
+      internalID: -5830986444110587316
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":2.0},"gridSpriteSize":{"x":1774.0,"y":443.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":2,"keepEmptyRects":false,"isAlternate":false}'
+    nameFileIdTable:
+      Button_Normal: -4906365692895128589
+      Button_Ready: -5830986444110587316
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

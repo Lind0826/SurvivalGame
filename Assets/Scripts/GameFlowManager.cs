@@ -1,40 +1,58 @@
+
+using System.Collections.Generic;
 using UnityEngine;
-using TMPro; // Legacy Text를 쓰신다면 using UnityEngine.UI; 로 변경
+using UnityEngine.UI;
+using TMPro;
 
 public class GameFlowManager : MonoBehaviour
 {
-    public enum FlowState { Room, Playing, ClearPrompt, Result }
+    public enum FlowState { Room, Playing, Result }
     public enum GameMode { Field, PvPBot }
 
     public static GameFlowManager Instance { get; private set; }
+
+    public const int MaxBotCount = 4;
 
     [Header("현재 흐름 상태")]
     public FlowState currentState = FlowState.Room;
 
     [Header("방 화면 선택 값")]
-    public string selectedCharacter = "기본 검사";
+    public string selectedCharacter = "검사";
     public GameMode selectedMode = GameMode.Field;
 
-    [Header("모드별 전투 대상")]
-    [SerializeField] private GameObject enemyBotObject;
-    [SerializeField] private GameObject[] fieldObjects; // Monster_01, Boss_01 등 연결
+    [Header("모드별 로비 배경")]
+    [SerializeField] private Image lobbyBackground;
+    [SerializeField] private Sprite fieldBackground;
+    [SerializeField] private Sprite pvpBotBackground;
+
+    // 전투 맵 관리 추가
+    [Header("모드별 전투 맵")]
+    [SerializeField] private GameObject fieldMap;
+    [SerializeField] private GameObject pvpBotMap;
+
+    [Header("PvP 봇 (방 화면에서 1~4명 설정)")]
+    public int botCount = 1;
+    [SerializeField] private GameObject botPrefab;
+    [SerializeField] private GameObject botCountControls;
+
+    [Header("PvP 시작 위치 랜덤 (플레이어와 봇)")]
+    [SerializeField] private bool randomizeSpawnInPvP = true;
+    [SerializeField] private Vector2 spawnAreaCenter = Vector2.zero;
+    [SerializeField] private Vector2 spawnAreaSize = new Vector2(10f, 6f);
+    [SerializeField] private float minSpawnDistance = 3f;
 
     [Header("화면 패널")]
+    [Header("필드 모드 전투 대상")]
+    [SerializeField] private GameObject[] fieldObjects;
     [SerializeField] private GameObject roomPanel;
     [SerializeField] private GameObject playingHudPanel;
-    [SerializeField] private GameObject clearPromptPanel; // "CLEAR! 아무 키나 누르세요" 패널 (없으면 resultPanel 재사용 가능)
-    [SerializeField] private GameObject resultPanel;      // 보상 확인 + 클리어(로비 복귀) 버튼 패널
+    [SerializeField] private GameObject resultPanel;
 
     [Header("UI 텍스트(선택 연결)")]
     [SerializeField] private TMP_Text roomSelectionText;
-    [SerializeField] private TMP_Text clearPromptText;
     [SerializeField] private TMP_Text resultSummaryText;
 
-    [Header("클리어 알림 입력 대기")]
-    [SerializeField] private float clearAdvanceDelay = 0.25f;
-
-    private float clearEnteredTime;
-    private string pendingResultTitle;
+    private readonly List<GameObject> spawnedBots = new List<GameObject>();
 
     private void Awake()
     {
@@ -43,6 +61,7 @@ public class GameFlowManager : MonoBehaviour
             Destroy(gameObject);
             return;
         }
+
         Instance = this;
         DontDestroyOnLoad(gameObject);
     }
@@ -52,24 +71,86 @@ public class GameFlowManager : MonoBehaviour
         EnterRoom();
     }
 
-    // --- 방 화면 선택용 버튼 메서드 ---
+    private void Update()
+    {
+        if (currentState == FlowState.Playing &&
+            Input.GetKeyDown(KeyCode.Escape))
+        {
+            EnterRoom();
+        }
+    }
+
+    // 방 화면 선택용 버튼 메서드
     public void ToggleCharacter()
     {
-        selectedCharacter = (selectedCharacter == "기본 검사") ? "화염 술사" : "기본 검사";
+        selectedCharacter = (selectedCharacter == "검사")
+            ? "화염 술사"
+            : "검사";
+
         RefreshRoomText();
     }
 
     public void ToggleGameMode()
     {
-        selectedMode = (selectedMode == GameMode.Field) ? GameMode.PvPBot : GameMode.Field;
+        selectedMode = (selectedMode == GameMode.Field)
+            ? GameMode.PvPBot
+            : GameMode.Field;
+
+        RefreshRoomText();
+    }
+
+    // 로비 배경 변경
+    private void RefreshLobbyBackground()
+    {
+        if (lobbyBackground == null) return;
+
+        Sprite selectedBackground = (selectedMode == GameMode.Field)
+            ? fieldBackground
+            : pvpBotBackground;
+
+        if (selectedBackground != null)
+        {
+            lobbyBackground.sprite = selectedBackground;
+        }
+    }
+
+    // 전투 맵 관리 추가
+    private void RefreshBattleMaps()
+    {
+        bool isPlaying = currentState == FlowState.Playing;
+
+        bool isField = isPlaying &&
+                       selectedMode == GameMode.Field;
+
+        bool isPvpBot = isPlaying &&
+                        selectedMode == GameMode.PvPBot;
+
+        if (fieldMap != null)
+        {
+            fieldMap.SetActive(isField);
+        }
+
+        if (pvpBotMap != null)
+        {
+            pvpBotMap.SetActive(isPvpBot);
+        }
+    }
+
+    public void IncreaseBotCount() => SetBotCount(botCount + 1);
+    public void DecreaseBotCount() => SetBotCount(botCount - 1);
+
+    private void SetBotCount(int value)
+    {
+        botCount = Mathf.Clamp(value, 1, MaxBotCount);
         RefreshRoomText();
     }
 
     public void OnClickStartGame() => StartGame();
-    public void OnClickReturnToRoom() => EnterRoom(); // 보상 결과창의 클리어 버튼에 연결
+    public void OnClickReturnToRoom() => EnterRoom();
 
     public void EnterRoom()
     {
+        // 판 도중에 방으로 나가면 임시 정령 카드 폐기
         if (currentState == FlowState.Playing)
         {
             SpiritRewardManager.Instance?.DiscardPendingCards();
@@ -77,6 +158,7 @@ public class GameFlowManager : MonoBehaviour
 
         currentState = FlowState.Room;
         Time.timeScale = 1f;
+
         ApplyStateUI();
         RefreshRoomText();
         ApplyModeTargets();
@@ -84,33 +166,37 @@ public class GameFlowManager : MonoBehaviour
 
     public void StartGame()
     {
+        botCount = Mathf.Clamp(botCount, 1, MaxBotCount);
+
         currentState = FlowState.Playing;
         Time.timeScale = 1f;
+
         ApplyStateUI();
         ApplyModeTargets();
-        ResetAllResettables();
-    }
 
-    // 1단계: 전투 종료 시 먼저 호출됨 -> "CLEAR! 아무 키나 클릭" 표시
-    public void ShowResult(string resultTitle)
-    {
-        if (currentState == FlowState.ClearPrompt || currentState == FlowState.Result) return;
+        bool isPvpBot = selectedMode == GameMode.PvPBot;
 
-        currentState = FlowState.ClearPrompt;
-        clearEnteredTime = Time.unscaledTime;
-        pendingResultTitle = resultTitle;
-
-        ApplyStateUI();
-
-        if (clearPromptText != null)
+        if (isPvpBot)
         {
-            clearPromptText.text = $"{resultTitle}\n아무 키나 마우스를 눌러 보상 확인";
+            SpawnBots();
+        }
+
+        ResetAllResettables();
+
+        BattleManager.Instance?.BeginMatch(
+            isPvpBot ? spawnedBots.Count : 0
+        );
+
+        if (isPvpBot)
+        {
+            PlacePvPStartPositions();
         }
     }
 
-    // 2단계: 아무 키/마우스 입력 시 호출 -> 보상 지급 + 보상 결과창 열기
-    private void OpenRewardResult()
+    public void ShowResult(string resultTitle)
     {
+        if (currentState == FlowState.Result) return;
+
         currentState = FlowState.Result;
 
         var rewardMgr = SpiritRewardManager.Instance;
@@ -120,8 +206,12 @@ public class GameFlowManager : MonoBehaviour
 
         if (resultSummaryText != null)
         {
-            int totalOwned = rewardMgr != null ? rewardMgr.OwnedCards.Count : 0;
-            resultSummaryText.text = $"{pendingResultTitle} 보상 획득!\n총 보유 정령 카드: {totalOwned}장";
+            int totalOwned = rewardMgr != null
+                ? rewardMgr.OwnedCards.Count
+                : 0;
+
+            resultSummaryText.text =
+                $"{resultTitle}\n총 보유 정령 카드: {totalOwned}장";
         }
     }
 
@@ -129,29 +219,66 @@ public class GameFlowManager : MonoBehaviour
     {
         if (roomSelectionText != null)
         {
-            roomSelectionText.text =
+            string text =
                 $"캐릭터: {selectedCharacter}\n" +
                 $"게임 모드: {selectedMode}";
+
+            if (selectedMode == GameMode.PvPBot)
+            {
+                text += $"\n적 수: {botCount}명";
+            }
+
+            roomSelectionText.text = text;
         }
+
+        RefreshBotCountControls();
+        RefreshLobbyBackground();
+    }
+
+    private void RefreshBotCountControls()
+    {
+        if (botCountControls == null) return;
+
+        botCountControls.SetActive(
+            currentState == FlowState.Room &&
+            selectedMode == GameMode.PvPBot
+        );
     }
 
     private void ApplyStateUI()
     {
-        if (roomPanel != null) roomPanel.SetActive(currentState == FlowState.Room);
-        if (playingHudPanel != null) playingHudPanel.SetActive(currentState == FlowState.Playing);
-        if (clearPromptPanel != null) clearPromptPanel.SetActive(currentState == FlowState.ClearPrompt);
-        if (resultPanel != null) resultPanel.SetActive(currentState == FlowState.Result);
+        if (roomPanel != null)
+            roomPanel.SetActive(currentState == FlowState.Room);
+
+        if (playingHudPanel != null)
+            playingHudPanel.SetActive(currentState == FlowState.Playing);
+
+        if (resultPanel != null)
+            resultPanel.SetActive(currentState == FlowState.Result);
+
+        RefreshBotCountControls();
+
+        // 로비 배경 표시 및 숨김
+        if (lobbyBackground != null)
+        {
+            lobbyBackground.gameObject.SetActive(
+                currentState == FlowState.Room
+            );
+        }
+
+        // 전투 맵 관리 추가
+        RefreshBattleMaps();
     }
 
     private void ApplyModeTargets()
     {
-        bool isPlaying = (currentState == FlowState.Playing);
-        bool isField = isPlaying && (selectedMode == GameMode.Field);
-        bool isPvpBot = isPlaying && (selectedMode == GameMode.PvPBot);
+        bool isPlaying = currentState == FlowState.Playing;
+        bool isField = isPlaying && selectedMode == GameMode.Field;
+        bool isPvpBot = isPlaying && selectedMode == GameMode.PvPBot;
 
-        if (enemyBotObject != null)
+        if (!isPvpBot)
         {
-            enemyBotObject.SetActive(isPvpBot);
+            ClearSpawnedBots();
         }
 
         if (fieldObjects != null)
@@ -166,35 +293,159 @@ public class GameFlowManager : MonoBehaviour
         }
     }
 
+    // ---------- PvP 봇 생성 및 제거 ----------
+
+    private void SpawnBots()
+    {
+        ClearSpawnedBots();
+
+        if (botPrefab == null)
+        {
+            Debug.LogWarning("GameFlowManager에 Bot Prefab이 연결되지 않았습니다. 봇을 생성할 수 없습니다.");
+            return;
+        }
+
+        for (int i = 0; i < botCount; i++)
+        {
+            GameObject bot = Instantiate(botPrefab);
+            bot.name = $"EnemyBot_{i + 1}";
+            bot.SetActive(true);
+            spawnedBots.Add(bot);
+        }
+
+        Debug.Log($"PvP 봇 {spawnedBots.Count}명 생성");
+    }
+
+    private void ClearSpawnedBots()
+    {
+        foreach (var bot in spawnedBots)
+        {
+            if (bot != null) Destroy(bot);
+        }
+
+        spawnedBots.Clear();
+    }
+
+    // ---------- PvP 시작 위치 ----------
+
+    private void PlacePvPStartPositions()
+    {
+        if (randomizeSpawnInPvP)
+        {
+            RandomizePvPSpawns();
+        }
+        else
+        {
+            for (int i = 0; i < spawnedBots.Count; i++)
+            {
+                float x = spawnAreaCenter.x
+                    + (i - (spawnedBots.Count - 1) * 0.5f) * 2.5f;
+
+                Teleport(
+                    spawnedBots[i],
+                    new Vector2(x, spawnAreaCenter.y + 2f)
+                );
+            }
+        }
+    }
+
+    private void RandomizePvPSpawns()
+    {
+        var taken = new List<Vector2>();
+
+        var player = FindFirstObjectByType<PlayerController>();
+
+        if (player != null)
+        {
+            Vector2 p = PickSpawnPoint(taken);
+            Teleport(player.gameObject, p);
+            taken.Add(p);
+        }
+
+        foreach (var bot in spawnedBots)
+        {
+            if (bot == null) continue;
+
+            Vector2 p = PickSpawnPoint(taken);
+            Teleport(bot, p);
+            taken.Add(p);
+        }
+    }
+
+    private Vector2 PickSpawnPoint(List<Vector2> taken)
+    {
+        Vector2 best = spawnAreaCenter;
+        float bestMinDist = -1f;
+
+        for (int attempt = 0; attempt < 30; attempt++)
+        {
+            Vector2 candidate = spawnAreaCenter + new Vector2(
+                Random.Range(
+                    -spawnAreaSize.x * 0.5f,
+                    spawnAreaSize.x * 0.5f
+                ),
+                Random.Range(
+                    -spawnAreaSize.y * 0.5f,
+                    spawnAreaSize.y * 0.5f
+                )
+            );
+
+            float minDist = float.MaxValue;
+
+            foreach (var t in taken)
+            {
+                minDist = Mathf.Min(
+                    minDist,
+                    Vector2.Distance(candidate, t)
+                );
+            }
+
+            if (taken.Count == 0 || minDist >= minSpawnDistance)
+                return candidate;
+
+            if (minDist > bestMinDist)
+            {
+                bestMinDist = minDist;
+                best = candidate;
+            }
+        }
+
+        return best;
+    }
+
+    private static void Teleport(GameObject obj, Vector2 pos)
+    {
+        obj.transform.position = new Vector3(
+            pos.x,
+            pos.y,
+            obj.transform.position.z
+        );
+
+        if (obj.TryGetComponent<Rigidbody2D>(out var rb))
+        {
+            rb.position = pos;
+            rb.linearVelocity = Vector2.zero;
+        }
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireCube(spawnAreaCenter, spawnAreaSize);
+    }
+
     private void ResetAllResettables()
     {
-        var behaviours = FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        var behaviours = FindObjectsByType<MonoBehaviour>(
+            FindObjectsInactive.Exclude,
+            FindObjectsSortMode.None
+        );
+
         foreach (var b in behaviours)
         {
             if (b is IResettable resettable)
             {
                 resettable.ResetState();
-            }
-        }
-    }
-
-    private void Update()
-    {
-        if (currentState == FlowState.Playing && Input.GetKeyDown(KeyCode.Escape))
-        {
-            EnterRoom();
-            return;
-        }
-
-        // 1단계(ClearPrompt)에서만 아무 키/마우스 입력을 받아 2단계(보상 결과창)로 이동
-        if (currentState == FlowState.ClearPrompt)
-        {
-            if (Time.unscaledTime - clearEnteredTime >= clearAdvanceDelay)
-            {
-                if (Input.GetMouseButtonDown(0) || Input.anyKeyDown)
-                {
-                    OpenRewardResult();
-                }
             }
         }
     }

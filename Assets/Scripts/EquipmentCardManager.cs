@@ -30,6 +30,15 @@ public enum EquipmentType
 
 // 장비 카드 데이터
 [System.Serializable]
+// 마법진 필살기 공격 유형
+public enum MagicAttackType
+{
+    Projectile,    // 전방 구체 발사형
+    Area           // 자기 중심 광역형
+}
+
+// 장비 카드 데이터
+[System.Serializable]
 public class EquipmentCard
 {
     public string itemName;
@@ -39,13 +48,33 @@ public class EquipmentCard
     public int enhanceLevel;
     public Sprite icon;
 
+    // 마법진 필살기 설정
+    [Header("마법진 필살기")]
+    public MagicAttackType magicAttackType =
+        MagicAttackType.Projectile;
+
+    public float chargeTime = 1.5f;
+    public float magicCooldown = 5f;
+
+    [Header("필살기 기본 능력치")]
+    public float baseDamage = 40f;
+    public float projectileSize = 1f;
+    public float areaRadius = 2.5f;
+    public float projectileSpeed = 12f;
+
+    [Header("강화 단계별 증가량")]
+    public float damageGrowth = 10f;
+    public float sizeGrowth = 0.25f;
+
     public EquipmentCard(
         string name,
         EquipmentSlotType type,
         ElementType elementType,
         int level = 0,
         Sprite image = null,
-        EquipmentType subType = EquipmentType.None)
+        EquipmentType subType = EquipmentType.None,
+        MagicAttackType attackType =
+            MagicAttackType.Projectile)
     {
         itemName = name;
         slotType = type;
@@ -53,6 +82,29 @@ public class EquipmentCard
         element = elementType;
         enhanceLevel = level;
         icon = image;
+
+        magicAttackType = attackType;
+    }
+
+    // 강화가 반영된 최종 필살기 대미지
+    public float GetMagicDamage()
+    {
+        return baseDamage +
+            damageGrowth * enhanceLevel;
+    }
+
+    // 강화가 반영된 구체 지름
+    public float GetProjectileSize()
+    {
+        return projectileSize *
+            (1f + sizeGrowth * enhanceLevel);
+    }
+
+    // 강화가 반영된 광역 공격 반경
+    public float GetAreaRadius()
+    {
+        return areaRadius *
+            (1f + sizeGrowth * enhanceLevel);
     }
 }
 
@@ -68,6 +120,7 @@ public class EquipmentCardManager : MonoBehaviour
     public EquipmentCard[] EquippedCards { get; private set; }
         = new EquipmentCard[3];
 
+
     private void Awake()
     {
         Debug.Log("EquipmentCardManager Awake 실행");
@@ -81,18 +134,135 @@ public class EquipmentCardManager : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
 
+        // 장비 이미지 불러오기
+        LoadEquipmentSprites();
+
         Debug.Log("매니저 Instance 등록 결과: " + (Instance != null));
     }
 
+
+    // 장비 이미지 보관
+    private Dictionary<string, Sprite[]> equipmentSprites =
+        new Dictionary<string, Sprite[]>();
+
+    // 이미지 자동 불러오기
+    private void LoadEquipmentSprites()
+    {
+        equipmentSprites.Clear();
+
+        string[] equipmentNames =
+{
+    "armor",
+    "axe",
+    "boots",
+    "Magiccircle",
+    "Staff",
+    "Sword"
+};
+
+        foreach (string equipmentName in equipmentNames)
+        {
+            Sprite[] sprites = Resources.LoadAll<Sprite>(
+                "EquipmentIcons/" + equipmentName
+            );
+
+            equipmentSprites[equipmentName] = sprites;
+
+            Debug.Log(
+                $"{equipmentName} 이미지 로드 완료: {sprites.Length}개"
+            );
+        }
+    }
+
+    private Sprite GetEquipmentSprite(EquipmentCard card)
+    {
+        if (card == null) return null;
+
+        string equipmentName = "";
+
+        // 마법진 카드 이미지 연결
+        if (card.slotType == EquipmentSlotType.MagicCircle)
+        {
+            equipmentName = "Magiccircle";
+        }
+        else
+        {
+            switch (card.equipmentType)
+            {
+                case EquipmentType.Armor:
+                    equipmentName = "armor";
+                    break;
+
+                case EquipmentType.Axe:
+                    equipmentName = "axe";
+                    break;
+
+                case EquipmentType.Boots:
+                    equipmentName = "boots";
+                    break;
+
+                case EquipmentType.Staff:
+                    equipmentName = "Staff";
+                    break;
+
+                case EquipmentType.Sword:
+                    equipmentName = "Sword";
+                    break;
+
+                default:
+                    return null;
+            }
+        }
+
+        if (!equipmentSprites.TryGetValue(
+            equipmentName, out Sprite[] sprites))
+            return null;
+
+        int elementIndex = (int)card.element - 1;
+
+        if (elementIndex < 0 || elementIndex > 3)
+            return null;
+
+        if (card.enhanceLevel < 0 || card.enhanceLevel > 8)
+            return null;
+
+        int spriteIndex = elementIndex * 9 + card.enhanceLevel;
+
+        // 스프라이트 이름을 기준으로 정확한 이미지 검색
+        string spriteName = equipmentName + "_" + spriteIndex;
+
+        foreach (Sprite sprite in sprites)
+        {
+            if (sprite.name == spriteName)
+                return sprite;
+        }
+
+        return null;
+    }
+
+
+
     // 장비 카드 지급
+
     public void AddEquipmentCard(EquipmentCard card)
     {
         if (card == null) return;
 
+        // 장비 종류와 속성, 강화 단계에 맞는 이미지 연결
+        card.icon = GetEquipmentSprite(card);
+
         OwnedEquipmentCards.Add(card);
 
         Debug.Log($"장비 카드 획득: {card.itemName}");
+
+        if (card.icon == null)
+        {
+            Debug.LogWarning(
+                $"장비 이미지 연결 실패: {card.itemName} / {card.equipmentType}"
+            );
+        }
     }
+
 
     // 장비 장착
     public bool EquipCard(EquipmentCard card)
@@ -285,10 +455,36 @@ public class EquipmentCardManager : MonoBehaviour
             subType: EquipmentType.Armor
         ));
 
+        // 불 속성 - 전방 구체 발사형
+        AddEquipmentCard(new EquipmentCard(
+            "화염 마법진",
+            EquipmentSlotType.MagicCircle,
+            ElementType.Fire,
+            attackType: MagicAttackType.Projectile
+        ));
+
+        // 물 속성 - 자기 중심 광역형
+        AddEquipmentCard(new EquipmentCard(
+            "물결 마법진",
+            EquipmentSlotType.MagicCircle,
+            ElementType.Water,
+            attackType: MagicAttackType.Area
+        ));
+
+        // 바람 속성 - 전방 구체 발사형
         AddEquipmentCard(new EquipmentCard(
             "바람 마법진",
             EquipmentSlotType.MagicCircle,
-            ElementType.Wind
+            ElementType.Wind,
+            attackType: MagicAttackType.Projectile
+        ));
+
+        // 흙 속성 - 자기 중심 광역형
+        AddEquipmentCard(new EquipmentCard(
+            "대지 마법진",
+            EquipmentSlotType.MagicCircle,
+            ElementType.Earth,
+            attackType: MagicAttackType.Area
         ));
 
         AddEquipmentCard(new EquipmentCard(
@@ -334,7 +530,7 @@ public class EquipmentCardManager : MonoBehaviour
             subType: EquipmentType.Boots
         ));
 
-        Debug.Log("테스트 장비 카드 9장 지급 완료");
+        Debug.Log("테스트 장비 카드 12장 지급 완료");
     }
 
 }

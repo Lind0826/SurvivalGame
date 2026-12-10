@@ -1,4 +1,3 @@
-
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -49,30 +48,12 @@ public class EquipmentUpgradeManager : MonoBehaviour
 {
     public static EquipmentUpgradeManager Instance { get; private set; }
 
-    [Header("테스트용 장착 아이템")]
-    public EquippedItem weapon = new EquippedItem
-    {
-        itemName = "불꽃 검",
-        equipmentType = EquipmentType.Sword,
-        element = ElementType.Fire,
-        enhanceLevel = 0
-    };
-
-    public EquippedItem armor = new EquippedItem
-    {
-        itemName = "물결 갑옷",
-        equipmentType = EquipmentType.Armor,
-        element = ElementType.Water,
-        enhanceLevel = 0
-    };
-
-    public EquippedItem magicCircle = new EquippedItem
-    {
-        itemName = "불꽃 마법진",
-        equipmentType = EquipmentType.None,
-        element = ElementType.Fire,
-        enhanceLevel = 0
-    };
+    // 현재 장착 중인 아이템. null = 해당 슬롯에 아무것도 장착하지 않음.
+    // 장착·해제·강화는 EquipmentCardManager가 이 값을 갱신한다.
+    // NonSerialized: 씬에 저장된 예전 테스트 값(불꽃 검 등)이 남아 있지 않도록 항상 null로 시작한다.
+    [System.NonSerialized] public EquippedItem weapon;
+    [System.NonSerialized] public EquippedItem armor;
+    [System.NonSerialized] public EquippedItem magicCircle;
 
     private void Awake()
     {

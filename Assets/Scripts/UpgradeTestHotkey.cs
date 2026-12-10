@@ -1,15 +1,16 @@
 using UnityEngine;
 
 // 테스트용 단축키: 정령 카드 합성 → +3 강화 → 궤도 글로우를 빠르게 확인한다.
+// 강화는 "장착 중인 장비 카드"를 대상으로 하므로, 먼저 인벤토리에서 장비를 장착해야 한다.
 //
 //  F1 : 테스트 속성 정령 카드(0등급) 8장 지급   (+3까지 올리는 데 7장 필요)
 //  F2 : 0등급 카드 2장 → 1등급 1장 합성
 //  F4 : 1등급 카드 2장 → 2등급 1장 합성
-//  F3 : 무기 강화   F5 : 방어구 강화   F6 : 마법진 강화
-//  F7 : 장착 아이템 강화 단계를 모두 +0으로 초기화 (다시 테스트할 때)
-//  F8 : 테스트 속성 전환 (불 ↔ 물). 무기·마법진은 불, 방어구는 물이라 속성이 맞는 카드로 테스트
+//  F3 : 장착한 무기 강화   F5 : 장착한 방어구 강화   F6 : 장착한 마법진 강화
+//  F7 : 장착한 장비의 강화 단계를 모두 +0으로 초기화 (다시 테스트할 때)
+//  F8 : 테스트 속성 전환 (불 → 물 → 바람 → 흙). 강화할 장비의 속성과 같은 카드로 테스트해야 한다.
 //
-// +3까지 순서(불 무기 기준): F1 → F3 → F2 → F3 → F2 → F2 → F4 → F3
+// +3까지 순서: F1 → F3 → F2 → F3 → F2 → F2 → F4 → F3
 public class UpgradeTestHotkey : MonoBehaviour
 {
     [SerializeField] private int giveCount = 8;
@@ -35,27 +36,69 @@ public class UpgradeTestHotkey : MonoBehaviour
         }
         else if (Input.GetKeyDown(KeyCode.F3))
         {
-            upg.EnhanceItem(upg.weapon);
+            EnhanceEquippedSlot(0);
         }
         else if (Input.GetKeyDown(KeyCode.F5))
         {
-            upg.EnhanceItem(upg.armor);
+            EnhanceEquippedSlot(1);
         }
         else if (Input.GetKeyDown(KeyCode.F6))
         {
-            upg.EnhanceItem(upg.magicCircle);
+            EnhanceEquippedSlot(2);
         }
         else if (Input.GetKeyDown(KeyCode.F7))
         {
-            upg.weapon.enhanceLevel = 0;
-            upg.armor.enhanceLevel = 0;
-            upg.magicCircle.enhanceLevel = 0;
-            Debug.Log("테스트: 장착 아이템 강화 단계를 모두 +0으로 초기화");
+            ResetEquippedEnhance();
         }
         else if (Input.GetKeyDown(KeyCode.F8))
         {
-            testElement = (testElement == ElementType.Fire) ? ElementType.Water : ElementType.Fire;
+            testElement = NextElement(testElement);
             Debug.Log($"테스트 속성 전환: {testElement}");
         }
+    }
+
+    private void EnhanceEquippedSlot(int slotIndex)
+    {
+        var cardMgr = EquipmentCardManager.Instance;
+        if (cardMgr == null) return;
+
+        EquipmentCard card = cardMgr.EquippedCards[slotIndex];
+        if (card == null)
+        {
+            Debug.LogWarning("테스트: 해당 슬롯에 장착한 장비가 없습니다. 먼저 장비를 장착하세요.");
+            return;
+        }
+
+        cardMgr.EnhanceCard(card);
+    }
+
+    private void ResetEquippedEnhance()
+    {
+        var cardMgr = EquipmentCardManager.Instance;
+        if (cardMgr == null) return;
+
+        for (int i = 0; i < cardMgr.EquippedCards.Length; i++)
+        {
+            EquipmentCard card = cardMgr.EquippedCards[i];
+            if (card == null) continue;
+
+            card.enhanceLevel = 0;
+            // 해제 후 다시 장착해서 장비 시스템·플레이어 능력치·궤도 표시에 반영
+            cardMgr.UnequipCard(i);
+            cardMgr.EquipCard(card);
+        }
+
+        Debug.Log("테스트: 장착한 장비의 강화 단계를 모두 +0으로 초기화");
+    }
+
+    private static ElementType NextElement(ElementType current)
+    {
+        return current switch
+        {
+            ElementType.Fire => ElementType.Water,
+            ElementType.Water => ElementType.Wind,
+            ElementType.Wind => ElementType.Earth,
+            _ => ElementType.Fire
+        };
     }
 }

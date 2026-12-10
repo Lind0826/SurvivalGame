@@ -1,5 +1,8 @@
 using UnityEngine;
 
+// 캐릭터 주위를 도는 장착 아이템 구체.
+// 장착 정보는 EquipmentCardManager.EquippedCards(0 무기, 1 방어구, 2 마법진)를 직접 읽는다.
+// 비어 있는 슬롯의 구체와 글로우는 숨긴다. 슬롯 자리는 고정(무기 0°, 방어구 120°, 마법진 240°)이다.
 public class OrbitEquipmentDisplay : MonoBehaviour
 {
     [Header("회전 설정")]
@@ -20,7 +23,18 @@ public class OrbitEquipmentDisplay : MonoBehaviour
     [Header("플레이어 기준 정렬 순서")]
     [SerializeField] private int playerSortingOrder = 10;
 
+    private static readonly string[] SlotNames = { "무기", "방어구", "마법진" };
+
     private float currentAngle;
+    private readonly int[] lastVisible = { -1, -1, -1 };   // -1 = 아직 판정 전, 0 = 숨김, 1 = 표시
+
+    private void Awake()
+    {
+        // 첫 프레임에 구체가 잠깐 보이지 않도록 시작할 때 먼저 모두 숨긴다.
+        HideSlot(weaponRenderer, weaponGlow);
+        HideSlot(armorRenderer, armorGlow);
+        HideSlot(magicRenderer, magicGlow);
+    }
 
     private void Update()
     {
@@ -29,24 +43,41 @@ public class OrbitEquipmentDisplay : MonoBehaviour
         currentAngle += orbitSpeed * Time.deltaTime;
         if (currentAngle >= 360f) currentAngle -= 360f;
 
-        var upg = EquipmentUpgradeManager.Instance;
-        if (upg == null) return;
+        var cardMgr = EquipmentCardManager.Instance;
 
-        UpdateSlot(upg.weapon, weaponRenderer, weaponGlow, 0f);
-        UpdateSlot(upg.armor, armorRenderer, armorGlow, 120f);
-        UpdateSlot(upg.magicCircle, magicRenderer, magicGlow, 240f);
+        UpdateSlot(0, GetCard(cardMgr, 0), weaponRenderer, weaponGlow, 0f);
+        UpdateSlot(1, GetCard(cardMgr, 1), armorRenderer, armorGlow, 120f);
+        UpdateSlot(2, GetCard(cardMgr, 2), magicRenderer, magicGlow, 240f);
     }
 
-    private void UpdateSlot(EquippedItem item, SpriteRenderer itemSr, SpriteRenderer glowSr, float angleOffset)
+    private static EquipmentCard GetCard(EquipmentCardManager mgr, int slotIndex)
     {
-        if (item == null || itemSr == null) return;
+        if (mgr == null || mgr.EquippedCards == null) return null;
+        if (slotIndex < 0 || slotIndex >= mgr.EquippedCards.Length) return null;
+        return mgr.EquippedCards[slotIndex];
+    }
+
+    private void UpdateSlot(int slotIndex, EquipmentCard card, SpriteRenderer itemSr, SpriteRenderer glowSr, float angleOffset)
+    {
+        if (itemSr == null) return;
+
+        // 장착하지 않았으면 구체와 글로우를 모두 숨기고 끝
+        if (card == null)
+        {
+            LogVisibilityChange(slotIndex, false);
+            HideSlot(itemSr, glowSr);
+            return;
+        }
+
+        LogVisibilityChange(slotIndex, true);
+        SetActiveIfChanged(itemSr.gameObject, true);
 
         float rad = (currentAngle + angleOffset) * Mathf.Deg2Rad;
         Vector3 localPos = new Vector3(Mathf.Cos(rad), Mathf.Sin(rad), 0f) * orbitRadius;
         itemSr.transform.localPosition = localPos;
 
-        // 속성 색 적용(가이드 2-1/2-4: 불 빨강, 물 파랑, 기본/기타 회색)
-        Color baseColor = GetElementColor(item.element);
+        // 속성 색 적용(가이드 2-1/2-4: 불 빨강, 물 파랑, 바람 초록, 흙 노랑)
+        Color baseColor = GetElementColor(card.element);
         itemSr.color = baseColor;
 
         // y좌표가 플레이어보다 아래(앞쪽)면 sortingOrder 높게, 위(뒤쪽)면 낮게
@@ -57,17 +88,17 @@ public class OrbitEquipmentDisplay : MonoBehaviour
         // +1 ~ +3 강화 글로우 연출
         if (glowSr != null)
         {
-            if (item.enhanceLevel <= 0)
+            if (card.enhanceLevel <= 0)
             {
-                glowSr.gameObject.SetActive(false);
+                SetActiveIfChanged(glowSr.gameObject, false);
             }
             else
             {
-                glowSr.gameObject.SetActive(true);
+                SetActiveIfChanged(glowSr.gameObject, true);
                 glowSr.transform.localPosition = localPos;
                 glowSr.sortingOrder = targetOrder - 1;
 
-                int lv = Mathf.Clamp(item.enhanceLevel, 1, 3);
+                int lv = Mathf.Clamp(card.enhanceLevel, 1, 3);
                 float scale = 1.15f + lv * 0.15f;   // +1: 1.3, +2: 1.45, +3: 1.6
                 float alpha = 0.25f + lv * 0.22f;   // +1: 0.47, +2: 0.69, +3: 0.91
 
@@ -77,6 +108,26 @@ public class OrbitEquipmentDisplay : MonoBehaviour
                 glowSr.color = glowColor;
             }
         }
+    }
+
+    private static void HideSlot(SpriteRenderer itemSr, SpriteRenderer glowSr)
+    {
+        if (itemSr != null) SetActiveIfChanged(itemSr.gameObject, false);
+        if (glowSr != null) SetActiveIfChanged(glowSr.gameObject, false);
+    }
+
+    private static void SetActiveIfChanged(GameObject obj, bool active)
+    {
+        if (obj.activeSelf != active) obj.SetActive(active);
+    }
+
+    // 표시/숨김이 바뀔 때만 한 줄 로그 (스크립트가 제대로 적용됐는지 Console에서 확인하는 용도)
+    private void LogVisibilityChange(int slotIndex, bool visible)
+    {
+        int v = visible ? 1 : 0;
+        if (lastVisible[slotIndex] == v) return;
+        lastVisible[slotIndex] = v;
+        Debug.Log($"[Orbit] {SlotNames[slotIndex]} 구체 {(visible ? "표시" : "숨김")}");
     }
 
     private Color GetElementColor(ElementType element)

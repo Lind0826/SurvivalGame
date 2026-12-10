@@ -13,6 +13,10 @@ public class EnemyBotController : MonoBehaviour, IStatusReceivable, IResettable
     [SerializeField] private float attackDamage = 12f;
     [SerializeField] private float attackCooldown = 1.0f;
 
+    [Header("공격 간격 편차 (봇마다 조금씩 다르게)")]
+    [SerializeField] private float attackCooldownVariance = 0.25f;  // 공격 주기를 ±25% 범위에서 봇마다 랜덤
+    [SerializeField] private float firstAttackDelayMax = 0.8f;      // 판 시작 직후 첫 공격까지 0~이 값(초) 사이로 랜덤 대기
+
     [Header("공격 전조 (플레이어가 피격 직전에 회피를 입력할 시간)")]
     [SerializeField] private float attackWindup = 0.35f;
     [SerializeField] private Color telegraphColor = new Color(1f, 0.85f, 0.2f);
@@ -28,6 +32,7 @@ public class EnemyBotController : MonoBehaviour, IStatusReceivable, IResettable
     private BotState state = BotState.Idle;
     private float currentHp;
     private float attackTimer;
+    private float currentAttackCooldown;
     private Vector3 startPosition;
 
     private bool isWindingUp;
@@ -46,6 +51,7 @@ public class EnemyBotController : MonoBehaviour, IStatusReceivable, IResettable
         sr = GetComponentInChildren<SpriteRenderer>();
         if (sr != null) baseColor = sr.color;
         currentHp = maxHp;
+        RollAttackTiming();
 
         if (target == null)
         {
@@ -59,7 +65,7 @@ public class EnemyBotController : MonoBehaviour, IStatusReceivable, IResettable
     {
         currentHp = maxHp;
         state = BotState.Idle;
-        attackTimer = 0f;
+        RollAttackTiming();
 
         isWindingUp = false;
         windupTimer = 0f;
@@ -108,7 +114,7 @@ public class EnemyBotController : MonoBehaviour, IStatusReceivable, IResettable
             state = BotState.Attack;
             if (attackTimer <= 0f)
             {
-                attackTimer = attackCooldown;
+                attackTimer = currentAttackCooldown;
                 isWindingUp = true;
                 windupTimer = attackWindup;
                 SetTelegraph(true);
@@ -181,6 +187,13 @@ public class EnemyBotController : MonoBehaviour, IStatusReceivable, IResettable
         if (currentHp <= 0f) return;
         slowMultiplier = Mathf.Clamp(multiplier, 0.1f, 1f);
         slowTimer = duration;
+    }
+
+    // 이 봇의 공격 주기와 첫 공격 대기 시간을 랜덤으로 정한다 (판 시작마다 다시 정함)
+    private void RollAttackTiming()
+    {
+        currentAttackCooldown = attackCooldown * Random.Range(1f - attackCooldownVariance, 1f + attackCooldownVariance);
+        attackTimer = Random.Range(0f, firstAttackDelayMax);
     }
 
     private void CancelWindup()

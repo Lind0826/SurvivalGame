@@ -3,7 +3,15 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody2D))]
 public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
 {
-    public enum PlayerState { IdleMove, Attack, Skill, Dodge, MagicSkill }
+    public enum PlayerState
+    {
+        IdleMove,
+        Attack,
+        Skill,
+        Dodge,
+        MagicSkill,
+        Charging
+    }
 
     [Header("이동 및 달리기 가속")]
     [SerializeField] private float walkSpeed = 5f;          // 기본 걷기 속도
@@ -78,6 +86,20 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
     private float attackTimer;
     private float skillTimer;
     private float magicTimer;
+    // 마법진 시전 관련 변수
+    private EquipmentCard chargingMagicCard;
+    private float chargeTimer;
+    private float totalChargeTime;
+    private Vector2 chargeDirection;
+    private Vector2 chargeVelocity;
+
+    // 외부 UI에서 사용할 시전 정보
+    public bool IsCharging => state == PlayerState.Charging;
+
+    public float ChargeProgress =>
+        IsCharging && totalChargeTime > 0f
+        ? Mathf.Clamp01(1f - chargeTimer / totalChargeTime)
+        : 0f;
     private float dodgeCooldownTimer;
     private float dodgeInvulnTimer;
     private Vector2 dodgeDir;
@@ -472,53 +494,234 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
 
 
     // Q: 마법진 스킬. 장착한 마법진 속성에 따라 효과가 달라진다.
+
+    // 마법진 시전 시작
     private void StartMagicSkill()
     {
-        float finalMagicDamage = magicDamage + equipmentBonus.magicDamage;
-        float finalProjectileSpeed = magicProjectileSpeed + equipmentBonus.magicProjectileSpeed;
+        EquipmentCardManager manager =
+            EquipmentCardManager.Instance;
+
+        if (manager == null) return;
+
+        EquipmentCard card =
+            manager.EquippedCards[(int)EquipmentSlotType.MagicCircle];
+
+        if (card == null)
+        {
+            Debug.Log("장착된 마법진이 없습니다.");
+            return;
+        }
+
+        chargingMagicCard = card;
+
+        totalChargeTime = Mathf.Max(0.01f, card.chargeTime);
+        chargeTimer = totalChargeTime;
+
+        // 공격 방향 고정
+        chargeDirection = lastMoveDir.normalized;
+
+        // 달리기 중에는 기존 이동 관성 유지
+        chargeVelocity = isSprinting ||
+            currentMoveSpeed > walkSpeed + equipmentBonus.walkSpeedBonus
+            ? rb.linearVelocity
+            : Vector2.zero;
+
+        moveInput = Vector2.zero;
+        currentMoveSpeed = 0f;
+        isSprinting = false;
+
+        state = PlayerState.Charging;
+
+        Debug.Log(
+            $"{card.itemName} 시전 시작 - {totalChargeTime:F1}초"
+        );
+    }
+
+    // 마법진 시전 진행
+    private void UpdateMagicCharge()
+    {
+        if (chargingMagicCard == null)
+        {
+            CancelMagicCharge();
+            return;
+        }
+
+        chargeTimer -= Time.deltaTime;
+
+        if (chargeTimer <= 0f)
+        {
+            ReleaseMagicSkill();
+        }
+    }
+
+    // 마법진 시전 취소
+    private void CancelMagicCharge()
+    {
+        chargingMagicCard = null;
+
+        chargeTimer = 0f;
+        totalChargeTime = 0f;
+        chargeVelocity = Vector2.zero;
+
+        currentMoveSpeed = 0f;
+        moveInput = Vector2.zero;
+        isSprinting = false;
+
+        state = PlayerState.IdleMove;
+
+        Debug.Log("마법진 시전 취소");
+    }
+
+    // 시전 완료 후 마법진 발동
+    private void ReleaseMagicSkill()
+    {
+        EquipmentCard card = chargingMagicCard;
+
+        if (card == null)
+        {
+            CancelMagicCharge();
+            return;
+        }
+
+        chargingMagicCard = null;
+        chargeTimer = 0f;
+        chargeVelocity = Vector2.zero;
+
         state = PlayerState.MagicSkill;
         stateTimer = 0.3f;
-        magicTimer = magicSkillCooldown;
 
-        if (projectilePrefab == null || firePoint == null) return;
+        magicTimer = card.magicCooldown;
+
+        if (card.magicAttackType == MagicAttackType.Projectile)
+        {
+            FireMagicProjectile(card);
+        }
+        else
+        {
+            ExecuteMagicArea(card);
+        }
+
+        Debug.Log(
+            $"{card.itemName} 발동 - 피해량: {card.GetMagicDamage()}"
+        );
+    }
+
+    // 직선 투사체형 마법진
+    private void FireMagicProjectile(EquipmentCard card)
+    {
+        if (projectilePrefab == null || firePoint == null)
+            return;
+
+        GameObject proj = Instantiate(
+            projectilePrefab,
+            firePoint.position,
+            Quaternion.identity
+        );
+
+        // 강화 단계에 따른 투사체 크기
+        proj.transform.localScale *= card.GetProjectileSize();
 
         Color tint = Color.white;
-        float knockback = 0f;
-        float slowMul = 1f;
-        float slowDur = 0f;
 
-        switch (equippedElement)
+        switch (card.element)
         {
             case ElementType.Fire:
                 tint = new Color(1f, 0.3f, 0.2f);
-                knockback = fireKnockbackForce;
                 break;
+
             case ElementType.Water:
                 tint = new Color(0.3f, 0.6f, 1f);
-                slowMul = waterSlowMultiplier;
-                slowDur = waterSlowDuration;
                 break;
+
             case ElementType.Wind:
-                tint = new Color(0.4f, 0.9f, 0.4f);   // 바람: 아직 효과 없음 (선택 구현)
+                tint = new Color(0.4f, 0.9f, 0.4f);
                 break;
+
             case ElementType.Earth:
-                tint = new Color(0.9f, 0.75f, 0.3f);  // 흙: 아직 효과 없음 (선택 구현)
+                tint = new Color(0.9f, 0.75f, 0.3f);
                 break;
         }
 
-        GameObject proj = Instantiate(projectilePrefab, firePoint.position, Quaternion.identity);
-        if (proj.TryGetComponent<SpriteRenderer>(out var sr)) sr.color = tint;
+        if (proj.TryGetComponent<SpriteRenderer>(out var sr))
+        {
+            sr.color = tint;
+        }
+
         if (proj.TryGetComponent<Projectile>(out var pScript))
         {
-            pScript.InitMagic(gameObject, finalMagicDamage, knockback, slowMul, slowDur);
+            pScript.Init(
+                gameObject,
+                card.GetMagicDamage()
+            );
         }
+
         if (proj.TryGetComponent<Rigidbody2D>(out var projRb))
         {
-            projRb.linearVelocity = lastMoveDir * finalProjectileSpeed;
+            projRb.linearVelocity =
+                chargeDirection * card.projectileSpeed;
         }
+
         Destroy(proj, 2f);
-        Debug.Log($"마법진 스킬 발동 ({equippedElement})");
     }
+
+    // 자신 중심 범위형 마법진
+    private void ExecuteMagicArea(EquipmentCard card)
+    {
+        float radius = card.GetAreaRadius();
+        float damage = card.GetMagicDamage();
+
+        Collider2D[] hits = Physics2D.OverlapCircleAll(
+            transform.position,
+            radius,
+            targetLayer
+        );
+
+        var damagedTargets =
+            new System.Collections.Generic.HashSet<Component>();
+
+        foreach (Collider2D hit in hits)
+        {
+            PlayerController other =
+                hit.GetComponentInParent<PlayerController>();
+
+            if (other != null)
+            {
+                if (other != this && damagedTargets.Add(other))
+                {
+                    other.TakeDamage(damage);
+                }
+
+                continue;
+            }
+
+            EnemyBotController bot =
+                hit.GetComponentInParent<EnemyBotController>();
+
+            if (bot != null)
+            {
+                if (damagedTargets.Add(bot))
+                {
+                    bot.TakeDamage(damage);
+                }
+
+                continue;
+            }
+
+            FieldDropObject dropObj =
+                hit.GetComponentInParent<FieldDropObject>();
+
+            if (dropObj != null &&
+                damagedTargets.Add(dropObj))
+            {
+                dropObj.TakeDamage(damage);
+            }
+        }
+
+        Debug.Log(
+            $"범위형 마법진 발동 - 반경: {radius:F2}"
+        );
+    }
+
 
     // Space: 타이밍 회피. 입력하는 순간 후퇴 + 짧은 무적이 시작된다.
     // 회피 상태(모션)가 끝날 때까지는 IdleMove로 돌아오지 못하므로 재발동이 불가능하다.
