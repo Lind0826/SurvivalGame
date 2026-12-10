@@ -12,12 +12,14 @@ public class GameFlowManager : MonoBehaviour
     public static GameFlowManager Instance { get; private set; }
 
     public const int MaxBotCount = 4;
+    public const string FireCasterName = "화염술사";
+    public const string SwordsmanName = "검사";
 
     [Header("현재 흐름 상태")]
     public FlowState currentState = FlowState.Room;
 
     [Header("방 화면 선택 값")]
-    public string selectedCharacter = "검사";
+    public string selectedCharacter = FireCasterName;
     public GameMode selectedMode = GameMode.Field;
 
     [Header("모드별 로비 배경")]
@@ -51,6 +53,10 @@ public class GameFlowManager : MonoBehaviour
     [Header("UI 텍스트(선택 연결)")]
     [SerializeField] private TMP_Text roomSelectionText;
     [SerializeField] private TMP_Text resultSummaryText;
+    [SerializeField] private Image characterPreview;
+    [SerializeField] private Image characterSilhouette;
+    [SerializeField] private Sprite fireCasterProfile;
+    [SerializeField] private Sprite swordsmanProfile;
 
     private readonly List<GameObject> spawnedBots = new List<GameObject>();
 
@@ -83,9 +89,7 @@ public class GameFlowManager : MonoBehaviour
     // 방 화면 선택용 버튼 메서드
     public void ToggleCharacter()
     {
-        selectedCharacter = (selectedCharacter == "검사")
-            ? "화염 술사"
-            : "검사";
+        selectedCharacter = selectedCharacter == SwordsmanName ? FireCasterName : SwordsmanName;
 
         RefreshRoomText();
     }
@@ -217,6 +221,13 @@ public class GameFlowManager : MonoBehaviour
 
     private void RefreshRoomText()
     {
+        Sprite profile = selectedCharacter == SwordsmanName ? swordsmanProfile : fireCasterProfile;
+        if (profile != null)
+        {
+            if (characterPreview != null) characterPreview.sprite = profile;
+            if (characterSilhouette != null) characterSilhouette.sprite = profile;
+        }
+
         if (roomSelectionText != null)
         {
             string text =

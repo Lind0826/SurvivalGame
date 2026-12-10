@@ -115,6 +115,9 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
     public event System.Action OnDodgeSucceeded;
 
     public bool IsInvulnerable => state == PlayerState.Dodge && dodgeInvulnTimer > 0f;
+    public bool IsIdleForVisual => rb != null && currentHp > 0f &&
+        state == PlayerState.IdleMove && knockbackTimer <= 0f &&
+        moveInput.sqrMagnitude < .01f && rb.linearVelocity.sqrMagnitude < .01f;
 
     private void Awake()
     {
@@ -257,6 +260,13 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
         if (dodgeInvulnTimer > 0f) dodgeInvulnTimer -= Time.deltaTime;
         if (slowTimer > 0f) slowTimer -= Time.deltaTime;
 
+        // 마법진 시전 중
+        if (state == PlayerState.Charging)
+        {
+            UpdateMagicCharge();
+            return;
+        }
+
         if (state == PlayerState.IdleMove)
         {
             float h = Input.GetAxisRaw("Horizontal");
@@ -373,15 +383,18 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
         }
     }
 
+
     private void FixedUpdate()
     {
-        if (GameFlowManager.Instance != null && GameFlowManager.Instance.currentState != GameFlowManager.FlowState.Playing)
+        if (GameFlowManager.Instance != null &&
+            GameFlowManager.Instance.currentState !=
+            GameFlowManager.FlowState.Playing)
         {
             rb.linearVelocity = Vector2.zero;
             return;
         }
 
-        // 넉백 중에는 모든 이동보다 넉백이 우선
+        // 넉백 중에는 넉백 이동 우선
         if (knockbackTimer > 0f)
         {
             rb.linearVelocity = knockbackVelocity;
@@ -389,17 +402,34 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
             return;
         }
 
+        // 마법진 시전 중 관성 감속
+        if (state == PlayerState.Charging)
+        {
+            chargeVelocity = Vector2.MoveTowards(
+                chargeVelocity,
+                Vector2.zero,
+                speedDeceleration * Time.fixedDeltaTime
+            );
+
+            rb.linearVelocity = chargeVelocity;
+            return;
+        }
+
+        // 기존 일반 이동
         if (state == PlayerState.IdleMove)
         {
             Vector2 velDir = moveInput.sqrMagnitude > 0.01f
                 ? moveInput
-                : (currentMoveSpeed > 0.01f ? lastMoveDir : Vector2.zero);
+                : (currentMoveSpeed > 0.01f
+                    ? lastMoveDir
+                    : Vector2.zero);
 
-            rb.linearVelocity = velDir * currentMoveSpeed * SlowMul;
+            rb.linearVelocity =
+                velDir * currentMoveSpeed * SlowMul;
         }
+        // 기존 회피 이동
         else if (state == PlayerState.Dodge)
         {
-            // 바라보던 방향의 반대로 살짝 후퇴
             rb.linearVelocity = dodgeDir * dodgeBackSpeed;
         }
         else
@@ -407,6 +437,7 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
             rb.linearVelocity = Vector2.zero;
         }
     }
+
 
 
     private void StartAttack()

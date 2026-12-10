@@ -30,11 +30,11 @@ public class EquippedItem
     public string itemName;
     public EquipmentType equipmentType;
     public ElementType element;
-    public int enhanceLevel; // 0 ~ 3
+    public int enhanceLevel; // 0 ~ 9
 
     public float GetStatBonus()
     {
-        return enhanceLevel switch
+        return Mathf.Clamp(enhanceLevel, 0, EquipmentUpgradeManager.MaxStatBonusLevel) switch
         {
             1 => 10f,
             2 => 22f,
@@ -46,6 +46,8 @@ public class EquippedItem
 
 public class EquipmentUpgradeManager : MonoBehaviour
 {
+    public const int MaxEnhanceLevel = 9;
+    public const int MaxStatBonusLevel = 3;
     public static EquipmentUpgradeManager Instance { get; private set; }
 
     // 현재 장착 중인 아이템. null = 해당 슬롯에 아무것도 장착하지 않음.
@@ -74,7 +76,7 @@ public class EquipmentUpgradeManager : MonoBehaviour
 
         if (item == null) return bonus;
 
-        int level = Mathf.Clamp(item.enhanceLevel, 0, 3);
+        int level = Mathf.Clamp(item.enhanceLevel, 0, MaxStatBonusLevel);
 
         switch (item.equipmentType)
         {
@@ -179,9 +181,9 @@ public class EquipmentUpgradeManager : MonoBehaviour
     {
         if (item == null) return false;
 
-        if (item.enhanceLevel >= 3)
+        if (item.enhanceLevel >= MaxEnhanceLevel)
         {
-            Debug.LogWarning($"{item.itemName}은 이미 최대 강화(+3)입니다.");
+            Debug.LogWarning($"{item.itemName}은 이미 최대 강화(+{MaxEnhanceLevel})입니다.");
             return false;
         }
 

@@ -2,6 +2,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Lind.CapeHero;
 
 [DisallowMultipleComponent]
 [RequireComponent(typeof(RectTransform))]
@@ -11,6 +12,8 @@ public sealed class LobbyCharacterSeats : MonoBehaviour
     [SerializeField] private Sprite fireCasterPortrait;
     [SerializeField] private Sprite fireCasterSouthEast;
     [SerializeField] private Sprite fireCasterNorthWest;
+    [SerializeField] private Sprite swordsmanSouthEast;
+    [SerializeField] private Sprite swordsmanNorthWest;
 
     [Header("기본 캐릭터 방향 이미지")]
     [SerializeField] private Sprite southEastPortrait;
@@ -79,6 +82,11 @@ public sealed class LobbyCharacterSeats : MonoBehaviour
     private readonly RectTransform[] seats =
         new RectTransform[Capacity];
 
+    private readonly Image[] equipmentIcons = new Image[3];
+    private RectTransform equipmentBehind;
+    private RectTransform equipmentInFront;
+    [SerializeField] private OrbitEquipmentDisplay playerOrbit;
+
     private RectTransform participantsArea;
 
     private Sprite cape;
@@ -105,6 +113,59 @@ public sealed class LobbyCharacterSeats : MonoBehaviour
     private void LateUpdate()
     {
         RefreshLocal();
+        AnimateBreathing();
+        RefreshEquipmentOrbit();
+    }
+
+    private void AnimateBreathing()
+    {
+        for (int i = 0; i < portraits.Length; i++)
+        {
+            var portrait = portraits[i];
+            if (portrait == null || !portrait.enabled) continue;
+
+            Vector2 breath = CapeHeroFacing.BreathingScale(Time.time + i * .37f);
+            portrait.rectTransform.localScale = new Vector3(
+                characterScale * breath.x, characterScale * breath.y, 1f);
+        }
+    }
+
+    private void RefreshEquipmentOrbit()
+    {
+        if (!built || portraits[0] == null) return;
+        if (playerOrbit == null)
+            playerOrbit = FindFirstObjectByType<PlayerController>()?.GetComponent<OrbitEquipmentDisplay>();
+
+        var portrait = portraits[0];
+        var portraitRect = portrait.rectTransform;
+        Rect bounds = portraitRect.rect;
+        var size = bounds.size;
+        for (int i = 0; i < equipmentIcons.Length; i++)
+        {
+            Image icon = equipmentIcons[i];
+            if (!portrait.enabled || playerOrbit == null ||
+                !playerOrbit.TryGetSlotVisual((EquipmentSlotType)i, out var item, out var direction))
+            {
+                icon.enabled = false;
+                continue;
+            }
+
+            float depth = Mathf.InverseLerp(1f, -1f, direction.y);
+            float width = Mathf.Min(size.y * .25f, Mathf.Clamp(size.x * .39f, 19f, 45f));
+            width *= Mathf.Lerp(.86f, 1f, depth) * portraitRect.localScale.x;
+            var layer = direction.y > 0f ? equipmentBehind : equipmentInFront;
+            if (icon.transform.parent != layer)
+                icon.transform.SetParent(layer, false);
+            var portraitPosition = new Vector3(
+                bounds.center.x + direction.x * size.x * .43f,
+                bounds.yMin + size.y * (.38f + direction.y * .16f), 0f);
+            Vector3 position = layer.InverseTransformPoint(portraitRect.TransformPoint(portraitPosition));
+            icon.sprite = item.sprite;
+            icon.color = item.color;
+            icon.rectTransform.localPosition = position;
+            icon.rectTransform.sizeDelta = Vector2.one * width;
+            icon.enabled = true;
+        }
     }
 
     // Play 모드에서 Inspector 변경 시
@@ -186,7 +247,7 @@ public sealed class LobbyCharacterSeats : MonoBehaviour
         Sprite custom)
     {
         bool isAlly = seat < 4;
-        bool fire = character == "화염 술사";
+        bool fire = character == GameFlowManager.FireCasterName || character == "화염 술사";
 
         Sprite selectedSprite = isAlly
             ? capeSouthEast
@@ -194,8 +255,6 @@ public sealed class LobbyCharacterSeats : MonoBehaviour
 
         if (selectedSprite == null)
             selectedSprite = cape;
-
-        bool hasFirePortrait = false;
 
         if (fire)
         {
@@ -206,13 +265,17 @@ public sealed class LobbyCharacterSeats : MonoBehaviour
             if (fireDirection != null)
             {
                 selectedSprite = fireDirection;
-                hasFirePortrait = true;
             }
             else if (fireCasterPortrait != null)
             {
                 selectedSprite = fireCasterPortrait;
-                hasFirePortrait = true;
             }
+        }
+
+        if (character == GameFlowManager.SwordsmanName)
+        {
+            var swordsman = isAlly ? swordsmanSouthEast : swordsmanNorthWest;
+            if (swordsman != null) selectedSprite = swordsman;
         }
 
         if (custom != null)
@@ -222,10 +285,7 @@ public sealed class LobbyCharacterSeats : MonoBehaviour
 
         image.sprite = selectedSprite;
 
-        image.color =
-            custom == null && fire && !hasFirePortrait
-            ? new Color(1f, .59f, .45f)
-            : Color.white;
+        image.color = Color.white;
 
         image.enabled = image.sprite != null;
 
@@ -349,6 +409,15 @@ public sealed class LobbyCharacterSeats : MonoBehaviour
 
             portraits[i] = figure;
 
+            if (i == 0)
+            {
+                equipmentBehind = Rect("EquipmentBehind", slot, Vector2.zero, Vector2.one);
+                equipmentBehind.SetSiblingIndex(figure.transform.GetSiblingIndex());
+                equipmentInFront = Rect("EquipmentInFront", slot, Vector2.zero, Vector2.one);
+                for (int item = 0; item < equipmentIcons.Length; item++)
+                    equipmentIcons[item] = OrbitImage("EquipmentOrbit_" + item, equipmentInFront);
+            }
+
             // 참가자 이름
             var label = Rect(
                 "Name",
@@ -388,6 +457,17 @@ public sealed class LobbyCharacterSeats : MonoBehaviour
         built = true;
 
         RefreshLayout();
+    }
+
+    private static Image OrbitImage(string name, RectTransform parent)
+    {
+        var anchor = new Vector2(.5f, .5f);
+        var rect = Rect(name, parent, anchor, anchor);
+        var image = rect.gameObject.AddComponent<Image>();
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+        image.enabled = false;
+        return image;
     }
 
     // Inspector 설정을 실제 로비 배치에 적용

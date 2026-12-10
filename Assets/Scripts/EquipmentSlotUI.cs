@@ -14,6 +14,9 @@ public class EquipmentSlotUI : MonoBehaviour
     [Header("장비 이미지 표시")]
     public Image itemImage;
     public Sprite emptySlotSprite;
+    [SerializeField] private Color emptySlotColor = Color.white;
+    [SerializeField] private TMP_Text slotStateText;
+    [SerializeField] private bool fitCardToParent;
 
     [Header("인벤토리 연결")]
     public EquipmentCardInventoryUI inventoryUI;
@@ -22,6 +25,23 @@ public class EquipmentSlotUI : MonoBehaviour
     [SerializeField] private bool canUnequip = true;
 
     private Button slotButton;
+
+    private void OnEnable() => FitCard();
+
+    private void LateUpdate() => FitCard();
+
+    private void FitCard()
+    {
+        if (!fitCardToParent || transform is not RectTransform card ||
+            card.parent is not RectTransform area || card.rect.width <= 0f ||
+            card.rect.height <= 0f || area.rect.width <= 0f || area.rect.height <= 0f)
+            return;
+
+        float scale = Mathf.Min(1f, Mathf.Min(
+            area.rect.width / card.rect.width, area.rect.height / card.rect.height));
+        if (!Mathf.Approximately(card.localScale.x, scale))
+            card.localScale = new Vector3(scale, scale, 1f);
+    }
 
     private void Awake()
     {
@@ -65,15 +85,26 @@ public class EquipmentSlotUI : MonoBehaviour
         // 기존 장비 이미지 표시
         if (itemImage == null) return;
 
-        if (card == null)
+        Sprite cardSprite = card?.icon;
+        if (slotStateText != null)
         {
-            itemImage.sprite = emptySlotSprite;
-            itemImage.enabled = (emptySlotSprite != null);
-            return;
+            slotStateText.gameObject.SetActive(cardSprite == null);
+            if (cardSprite == null)
+            {
+                string slotName = slotType switch
+                {
+                    EquipmentSlotType.Weapon => "무기",
+                    EquipmentSlotType.Armor => "방어구",
+                    _ => "마법진"
+                };
+                slotStateText.text = card == null
+                    ? $"{slotName}\n<size=75%>미장착</size>"
+                    : $"{card.itemName}\n<size=75%>장착 중</size>";
+            }
         }
-
-        itemImage.sprite = card.icon;
-        itemImage.enabled = (card.icon != null);
+        itemImage.sprite = cardSprite != null ? cardSprite : emptySlotSprite;
+        itemImage.color = cardSprite != null ? Color.white : emptySlotColor;
+        itemImage.enabled = itemImage.sprite != null;
     }
 
 

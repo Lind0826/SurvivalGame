@@ -8,6 +8,8 @@ public class EquipmentCardInventoryUI : MonoBehaviour
     [Header("카드 목록")]
     public Transform cardListPanel;
     public GameObject cardItemPrefab;
+    [SerializeField] private Sprite fallbackCardFrame;
+    private Sprite[] orbitIcons;
 
     [Header("장착 슬롯")]
     public EquipmentSlotUI weaponSlot;
@@ -158,27 +160,50 @@ public class EquipmentCardInventoryUI : MonoBehaviour
 
             if (cardText != null)
             {
-                string equippedText = manager.IsEquipped(card)
-                    ? "\n[장착 중]"
-                    : "";
-
-                string selectedText = selectedCard == card
-                    ? "\n[선택됨]"
-                    : "";
-
-                cardText.text =
-                    card.itemName + "\n" +
-                    card.element + "\n" +
-                    card.enhanceLevel + "강" +
-                    equippedText +
-                    selectedText;
+                string status = selectedCard == card ? "선택됨" :
+                    manager.IsEquipped(card) ? "장착 중" : "";
+                cardText.text = card.icon != null ? status :
+                    $"{card.itemName}\n+{card.enhanceLevel}\n{status}";
+                cardText.color = new Color32(255, 235, 191, 255);
+                cardText.fontSize = 14f;
+                cardText.enableAutoSizing = false;
+                cardText.alignment = TextAlignmentOptions.Center;
+                cardText.raycastTarget = false;
+                if (card.icon != null || fallbackCardFrame != null)
+                {
+                    cardText.rectTransform.anchorMin = new Vector2(0f, card.icon != null ? .80f : .67f);
+                    cardText.rectTransform.anchorMax = Vector2.one;
+                    cardText.rectTransform.offsetMin = new Vector2(4, 0);
+                    cardText.rectTransform.offsetMax = new Vector2(-4, 0);
+                    if (card.icon == null)
+                    {
+                        cardText.enableAutoSizing = true;
+                        cardText.fontSizeMin = 9;
+                        cardText.fontSizeMax = 12;
+                    }
+                }
             }
 
             Image cardImage = cardObject.GetComponent<Image>();
 
-            if (cardImage != null && card.icon != null)
+            if (cardImage != null)
             {
-                cardImage.sprite = card.icon;
+                cardImage.preserveAspect = false;
+                if (card.icon != null) cardImage.sprite = card.icon;
+                else if (fallbackCardFrame != null)
+                {
+                    cardImage.sprite = fallbackCardFrame;
+                    cardImage.color = Color.white;
+                    AddFallbackGlyph(cardObject.transform, card);
+                }
+                else cardImage.color = new Color32(73, 52, 42, 255);
+
+                if (selectedCard == card)
+                {
+                    var outline = cardObject.AddComponent<Outline>();
+                    outline.effectColor = new Color32(245, 198, 119, 255);
+                    outline.effectDistance = new Vector2(2f, -2f);
+                }
             }
 
             Button cardButton = cardObject.GetComponent<Button>();
@@ -192,6 +217,26 @@ public class EquipmentCardInventoryUI : MonoBehaviour
         }
 
         Debug.Log("장비 카드 목록 갱신 완료");
+    }
+
+    private void AddFallbackGlyph(Transform cardTransform, EquipmentCard card)
+    {
+        orbitIcons ??= Resources.LoadAll<Sprite>("OrbitEquipmentIcons");
+        string key = $"{card.equipmentType}_{card.element}";
+        Sprite sprite = System.Array.Find(orbitIcons, icon => icon.name == key);
+        if (sprite == null) return;
+
+        var glyph = new GameObject("CardGlyph", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        glyph.layer = cardTransform.gameObject.layer;
+        glyph.transform.SetParent(cardTransform, false);
+        var image = glyph.GetComponent<Image>();
+        image.sprite = sprite;
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+        image.rectTransform.anchorMin = new Vector2(.15f, .09f);
+        image.rectTransform.anchorMax = new Vector2(.85f, .67f);
+        image.rectTransform.offsetMin = Vector2.zero;
+        image.rectTransform.offsetMax = Vector2.zero;
     }
 
     // 카드 선택
@@ -240,7 +285,7 @@ public class EquipmentCardInventoryUI : MonoBehaviour
         string detail =
             $"<b>{hoverCard.itemName}</b>\n" +
             $"속성: {hoverCard.element}\n" +
-            $"강화 단계: +{hoverCard.enhanceLevel} / +3\n\n" +
+            $"강화 단계: +{hoverCard.enhanceLevel} / +{EquipmentUpgradeManager.MaxEnhanceLevel}\n\n" +
             "<b>[강화 능력치]</b>\n";
 
         switch (hoverCard.equipmentType)
@@ -310,7 +355,7 @@ public class EquipmentCardInventoryUI : MonoBehaviour
             detail =
                 $"<b>{hoverCard.itemName}</b>\n" +
                 $"속성: {hoverCard.element}\n" +
-                $"강화 단계: +{hoverCard.enhanceLevel} / +3\n\n" +
+                $"강화 단계: +{hoverCard.enhanceLevel} / +{EquipmentUpgradeManager.MaxEnhanceLevel}\n\n" +
                 "<b>[마법진 능력치]</b>\n" +
                 $"공격 유형: {attackType}\n" +
                 $"시전 시간: {hoverCard.chargeTime:F1}초\n" +

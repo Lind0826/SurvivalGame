@@ -223,10 +223,11 @@ public class EquipmentCardManager : MonoBehaviour
         if (elementIndex < 0 || elementIndex > 3)
             return null;
 
-        if (card.enhanceLevel < 0 || card.enhanceLevel > 8)
+        if (card.enhanceLevel < 0 || card.enhanceLevel > EquipmentUpgradeManager.MaxEnhanceLevel)
             return null;
 
-        int spriteIndex = elementIndex * 9 + card.enhanceLevel;
+        int spriteIndex = elementIndex * EquipmentUpgradeManager.MaxEnhanceLevel +
+            Mathf.Max(0, card.enhanceLevel - 1);
 
         // 스프라이트 이름을 기준으로 정확한 이미지 검색
         string spriteName = equipmentName + "_" + spriteIndex;
@@ -278,18 +279,12 @@ public class EquipmentCardManager : MonoBehaviour
         if (IsEquipped(card)) return false;
 
         // 해당 슬롯의 기존 장비를 새 카드로 교체
+        card.icon = GetEquipmentSprite(card) ?? card.icon;
         EquippedCards[slotIndex] = card;
 
         // 기존 장비 시스템에도 변경사항 적용
         ApplyToExistingEquipmentSystem(slotIndex, card);
-        // 로비 장비 표시 갱신
-        LobbyEquipmentDisplay lobbyDisplay =
-            FindFirstObjectByType<LobbyEquipmentDisplay>(FindObjectsInactive.Include);
-
-        if (lobbyDisplay != null)
-        {
-            lobbyDisplay.RefreshDisplay();
-        }
+        RefreshLobbyEquipment();
 
         Debug.Log($"장비 장착 및 교체: {card.itemName}");
 
@@ -309,16 +304,16 @@ public class EquipmentCardManager : MonoBehaviour
 
         ApplyToExistingEquipmentSystem(slotIndex, null);
 
-        // 로비 장비 표시 갱신
-        LobbyEquipmentDisplay lobbyDisplay =
-            FindFirstObjectByType<LobbyEquipmentDisplay>(FindObjectsInactive.Include);
-
-        if (lobbyDisplay != null)
-        {
-            lobbyDisplay.RefreshDisplay();
-        }
+        RefreshLobbyEquipment();
 
         return true;
+    }
+
+    private static void RefreshLobbyEquipment()
+    {
+        var lobbyDisplay = FindFirstObjectByType<LobbyEquipmentDisplay>(FindObjectsInactive.Include);
+        if (lobbyDisplay != null)
+            lobbyDisplay.RefreshDisplay();
     }
 
     // 장착 여부 확인
@@ -419,12 +414,14 @@ public class EquipmentCardManager : MonoBehaviour
 
         // 강화 결과를 장비 카드에 반영
         card.enhanceLevel = item.enhanceLevel;
+        card.icon = GetEquipmentSprite(card) ?? card.icon;
 
         // 이미 장착된 카드라면 장착 정보도 갱신
         if (IsEquipped(card))
         {
             int slotIndex = (int)card.slotType;
             ApplyToExistingEquipmentSystem(slotIndex, card);
+            RefreshLobbyEquipment();
         }
 
         Debug.Log(
