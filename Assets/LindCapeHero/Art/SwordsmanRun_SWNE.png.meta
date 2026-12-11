@@ -1,0 +1,1495 @@
+fileFormatVersion: 2
+guid: c00789ba48ae6a84c961cbee9b309b21
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -7394994510480474083
+    second: SwordsmanRun_SWNE_0
+  - first:
+      213: -3640076218819238766
+    second: SwordsmanRun_SWNE_1
+  - first:
+      213: -6532483929723806732
+    second: SwordsmanRun_SWNE_2
+  - first:
+      213: -806862982372193594
+    second: SwordsmanRun_SWNE_3
+  - first:
+      213: -5526125293691837124
+    second: SwordsmanRun_SWNE_4
+  - first:
+      213: 8314192358227149553
+    second: SwordsmanRun_SWNE_5
+  - first:
+      213: 3251650592230245066
+    second: SwordsmanRun_SWNE_6
+  - first:
+      213: 3637028124791910486
+    second: SwordsmanRun_SWNE_7
+  - first:
+      213: 1046090033593814586
+    second: SwordsmanRun_SWNE_8
+  - first:
+      213: 6452064059000867752
+    second: SwordsmanRun_SWNE_9
+  - first:
+      213: 6397297159153749672
+    second: SwordsmanRun_SWNE_10
+  - first:
+      213: 3182468906530080585
+    second: SwordsmanRun_SWNE_11
+  - first:
+      213: 7852419652499825991
+    second: SwordsmanRun_SWNE_12
+  - first:
+      213: -8645576189200382162
+    second: SwordsmanRun_SWNE_13
+  - first:
+      213: -5628440350218159344
+    second: SwordsmanRun_SWNE_14
+  - first:
+      213: -6344409551048415607
+    second: SwordsmanRun_SWNE_15
+  - first:
+      213: 7589056543379954582
+    second: SwordsmanRun_SWNE_16
+  - first:
+      213: 2300487514563304979
+    second: SwordsmanRun_SWNE_17
+  - first:
+      213: 7857133494345177807
+    second: SwordsmanRun_SWNE_18
+  - first:
+      213: -5419720523443357417
+    second: SwordsmanRun_SWNE_19
+  - first:
+      213: -3840031768377977289
+    second: SwordsmanRun_SWNE_20
+  - first:
+      213: -7345922859210188537
+    second: SwordsmanRun_SWNE_21
+  - first:
+      213: 3140093250356232887
+    second: SwordsmanRun_SWNE_22
+  - first:
+      213: 3285513326578927441
+    second: SwordsmanRun_SWNE_23
+  - first:
+      213: 5773099039863976413
+    second: SwordsmanRun_SWNE_24
+  - first:
+      213: 7483702817759602204
+    second: SwordsmanRun_SWNE_25
+  - first:
+      213: 6869922958863861486
+    second: SwordsmanRun_SWNE_26
+  - first:
+      213: -6091883476719174096
+    second: SwordsmanRun_SWNE_27
+  - first:
+      213: -6052018643404339099
+    second: SwordsmanRun_SWNE_28
+  - first:
+      213: 8847253960966036232
+    second: SwordsmanRun_SWNE_29
+  - first:
+      213: -8292944541933867892
+    second: SwordsmanRun_SWNE_30
+  - first:
+      213: -6714018025558199956
+    second: SwordsmanRun_SWNE_31
+  - first:
+      213: 3320453070131468134
+    second: SwordsmanRun_SWNE_32
+  - first:
+      213: -7370757815456201741
+    second: SwordsmanRun_SWNE_33
+  - first:
+      213: -6122024738501600342
+    second: SwordsmanRun_SWNE_34
+  - first:
+      213: -5693551381434765272
+    second: SwordsmanRun_SWNE_35
+  - first:
+      213: 2806851847468660477
+    second: SwordsmanRun_SWNE_36
+  - first:
+      213: -6725874882078692405
+    second: SwordsmanRun_SWNE_37
+  - first:
+      213: -4136227427955736708
+    second: SwordsmanRun_SWNE_38
+  - first:
+      213: 634484517453733267
+    second: SwordsmanRun_SWNE_39
+  - first:
+      213: 2698293465027194139
+    second: SwordsmanRun_SWNE_40
+  - first:
+      213: 6500901233652313390
+    second: SwordsmanRun_SWNE_41
+  - first:
+      213: 6402031007442555923
+    second: SwordsmanRun_SWNE_42
+  - first:
+      213: 3841196863795571795
+    second: SwordsmanRun_SWNE_43
+  - first:
+      213: 3382018030429010382
+    second: SwordsmanRun_SWNE_44
+  - first:
+      213: -2146195105054775879
+    second: SwordsmanRun_SWNE_45
+  - first:
+      213: 3436458589507459940
+    second: SwordsmanRun_SWNE_46
+  - first:
+      213: -4585714673608370220
+    second: SwordsmanRun_SWNE_47
+  - first:
+      213: -3376285121281208923
+    second: SwordsmanRun_SWNE_48
+  - first:
+      213: -1882559211730910013
+    second: SwordsmanRun_SWNE_49
+  - first:
+      213: 8422801073125181961
+    second: SwordsmanRun_SWNE_50
+  - first:
+      213: 4601670198334553444
+    second: SwordsmanRun_SWNE_51
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 455
+        width: 414
+        height: 569
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d1009de4ca3bf5990800000000000000
+      internalID: -7394994510480474083
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_1
+      rect:
+        serializedVersion: 2
+        x: 31
+        y: 1011
+        width: 19
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 294aee507f9db7dc0800000000000000
+      internalID: -3640076218819238766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_2
+      rect:
+        serializedVersion: 2
+        x: 39
+        y: 975
+        width: 23
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4fb5ddbf974f755a0800000000000000
+      internalID: -6532483929723806732
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_3
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 1012
+        width: 19
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ca0b4974627dc4f0800000000000000
+      internalID: -806862982372193594
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_4
+      rect:
+        serializedVersion: 2
+        x: 413
+        y: 467
+        width: 356
+        height: 557
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c356235f2524f43b0800000000000000
+      internalID: -5526125293691837124
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_5
+      rect:
+        serializedVersion: 2
+        x: 423
+        y: 1011
+        width: 7
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f2856a36e1f16370800000000000000
+      internalID: 8314192358227149553
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_6
+      rect:
+        serializedVersion: 2
+        x: 429
+        y: 1012
+        width: 27
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac282935cfe202d20800000000000000
+      internalID: 3251650592230245066
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_7
+      rect:
+        serializedVersion: 2
+        x: 702
+        y: 117
+        width: 486
+        height: 907
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 650b3584fc1597230800000000000000
+      internalID: 3637028124791910486
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_8
+      rect:
+        serializedVersion: 2
+        x: 878
+        y: 996
+        width: 11
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a3e8f67d755748e00800000000000000
+      internalID: 1046090033593814586
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_9
+      rect:
+        serializedVersion: 2
+        x: 1182
+        y: 385
+        width: 354
+        height: 639
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8abcfc0c3165a8950800000000000000
+      internalID: 6452064059000867752
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_10
+      rect:
+        serializedVersion: 2
+        x: 1346
+        y: 1006
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8ae89f53fd3c7c850800000000000000
+      internalID: 6397297159153749672
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_11
+      rect:
+        serializedVersion: 2
+        x: 1476
+        y: 998
+        width: 15
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 947837aeb966a2c20800000000000000
+      internalID: 3182468906530080585
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_12
+      rect:
+        serializedVersion: 2
+        x: 69
+        y: 997
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7456c8ee11669fc60800000000000000
+      internalID: 7852419652499825991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_13
+      rect:
+        serializedVersion: 2
+        x: 94
+        y: 991
+        width: 7
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e27c22c134eb40880800000000000000
+      internalID: -8645576189200382162
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_14
+      rect:
+        serializedVersion: 2
+        x: 100
+        y: 990
+        width: 11
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01b75cd7253c3e1b0800000000000000
+      internalID: -5628440350218159344
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_15
+      rect:
+        serializedVersion: 2
+        x: 784
+        y: 965
+        width: 31
+        height: 45
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 986e920a02124f7a0800000000000000
+      internalID: -6344409551048415607
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_16
+      rect:
+        serializedVersion: 2
+        x: 329
+        y: 984
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 69b1488b7beb15960800000000000000
+      internalID: 7589056543379954582
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_17
+      rect:
+        serializedVersion: 2
+        x: 392
+        y: 932
+        width: 10
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 31e54cbb439fcef10800000000000000
+      internalID: 2300487514563304979
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_18
+      rect:
+        serializedVersion: 2
+        x: 400
+        y: 935
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fca9443c8452a0d60800000000000000
+      internalID: 7857133494345177807
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_19
+      rect:
+        serializedVersion: 2
+        x: 413
+        y: 943
+        width: 11
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 719b34a16e849c4b0800000000000000
+      internalID: -5419720523443357417
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_20
+      rect:
+        serializedVersion: 2
+        x: 385
+        y: 859
+        width: 6
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7369d97b37775bac0800000000000000
+      internalID: -3840031768377977289
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_21
+      rect:
+        serializedVersion: 2
+        x: 400
+        y: 721
+        width: 7
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 709da55741a0e0a90800000000000000
+      internalID: -7345922859210188537
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_22
+      rect:
+        serializedVersion: 2
+        x: 406
+        y: 723
+        width: 6
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b2c51d9c2ad39b20800000000000000
+      internalID: 3140093250356232887
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_23
+      rect:
+        serializedVersion: 2
+        x: 406
+        y: 691
+        width: 18
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1578c8f86fc789d20800000000000000
+      internalID: 3285513326578927441
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_24
+      rect:
+        serializedVersion: 2
+        x: 406
+        y: 644
+        width: 14
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd1bd345dfa2e1050800000000000000
+      internalID: 5773099039863976413
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_25
+      rect:
+        serializedVersion: 2
+        x: 1174
+        y: 615
+        width: 25
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c16a629ff047bd760800000000000000
+      internalID: 7483702817759602204
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_26
+      rect:
+        serializedVersion: 2
+        x: 1438
+        y: 555
+        width: 65
+        height: 85
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee6816d588ed65f50800000000000000
+      internalID: 6869922958863861486
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_27
+      rect:
+        serializedVersion: 2
+        x: 1184
+        y: 599
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03ef41d0148457ba0800000000000000
+      internalID: -6091883476719174096
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_28
+      rect:
+        serializedVersion: 2
+        x: 1184
+        y: 575
+        width: 23
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 568c7d9db19e20ca0800000000000000
+      internalID: -6052018643404339099
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_29
+      rect:
+        serializedVersion: 2
+        x: 598
+        y: 579
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 80b5c0d4a92c7ca70800000000000000
+      internalID: 8847253960966036232
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_30
+      rect:
+        serializedVersion: 2
+        x: 1386
+        y: 579
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8c640480ea89ec80800000000000000
+      internalID: -8292944541933867892
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_31
+      rect:
+        serializedVersion: 2
+        x: 1406
+        y: 558
+        width: 26
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c61b80b9d2403d2a0800000000000000
+      internalID: -6714018025558199956
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_32
+      rect:
+        serializedVersion: 2
+        x: 123
+        y: 555
+        width: 9
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6679a8a897e941e20800000000000000
+      internalID: 3320453070131468134
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_33
+      rect:
+        serializedVersion: 2
+        x: 1104
+        y: 543
+        width: 15
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f38c4c91dec5b990800000000000000
+      internalID: -7370757815456201741
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_34
+      rect:
+        serializedVersion: 2
+        x: 1422
+        y: 541
+        width: 29
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aab557bafe23a0ba0800000000000000
+      internalID: -6122024738501600342
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_35
+      rect:
+        serializedVersion: 2
+        x: 1450
+        y: 541
+        width: 21
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 820752f2f217cf0b0800000000000000
+      internalID: -5693551381434765272
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_36
+      rect:
+        serializedVersion: 2
+        x: 392
+        y: 463
+        width: 27
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df6b48942e0f3f620800000000000000
+      internalID: 2806851847468660477
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_37
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 449
+        width: 15
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bcb2af11e64e8a2a0800000000000000
+      internalID: -6725874882078692405
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_38
+      rect:
+        serializedVersion: 2
+        x: 342
+        y: 13
+        width: 397
+        height: 445
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c7f7876a11b2996c0800000000000000
+      internalID: -4136227427955736708
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_39
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 23
+        width: 339
+        height: 417
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 39d90569e442ec800800000000000000
+      internalID: 634484517453733267
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_40
+      rect:
+        serializedVersion: 2
+        x: 350
+        y: 375
+        width: 37
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b1d24ba3c93427520800000000000000
+      internalID: 2698293465027194139
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_41
+      rect:
+        serializedVersion: 2
+        x: 350
+        y: 415
+        width: 9
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e2daebf8a37d73a50800000000000000
+      internalID: 6500901233652313390
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_42
+      rect:
+        serializedVersion: 2
+        x: 782
+        y: 47
+        width: 308
+        height: 389
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 31456a7284598d850800000000000000
+      internalID: 6402031007442555923
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_43
+      rect:
+        serializedVersion: 2
+        x: 784
+        y: 383
+        width: 13
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 35c21e2323cae4530800000000000000
+      internalID: 3841196863795571795
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_44
+      rect:
+        serializedVersion: 2
+        x: 1114
+        y: 27
+        width: 413
+        height: 418
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec9ffafda775fee20800000000000000
+      internalID: 3382018030429010382
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_45
+      rect:
+        serializedVersion: 2
+        x: 334
+        y: 342
+        width: 11
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b527884cee2732e0800000000000000
+      internalID: -2146195105054775879
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_46
+      rect:
+        serializedVersion: 2
+        x: 359
+        y: 111
+        width: 34
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 46b9ee841e0c0bf20800000000000000
+      internalID: 3436458589507459940
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_47
+      rect:
+        serializedVersion: 2
+        x: 392
+        y: 115
+        width: 7
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d7d64eecc44c50c0800000000000000
+      internalID: -4585714673608370220
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_48
+      rect:
+        serializedVersion: 2
+        x: 450
+        y: 54
+        width: 21
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5adc89d02960521d0800000000000000
+      internalID: -3376285121281208923
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_49
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 63
+        width: 7
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3c4c3240f5ecfd5e0800000000000000
+      internalID: -1882559211730910013
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_50
+      rect:
+        serializedVersion: 2
+        x: 276
+        y: 15
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 90ac76933fcc3e470800000000000000
+      internalID: 8422801073125181961
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SwordsmanRun_SWNE_51
+      rect:
+        serializedVersion: 2
+        x: 398
+        y: 0
+        width: 19
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 46d7b392aaa6cdf30800000000000000
+      internalID: 4601670198334553444
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      SwordsmanRun_SWNE_0: -7394994510480474083
+      SwordsmanRun_SWNE_1: -3640076218819238766
+      SwordsmanRun_SWNE_10: 6397297159153749672
+      SwordsmanRun_SWNE_11: 3182468906530080585
+      SwordsmanRun_SWNE_12: 7852419652499825991
+      SwordsmanRun_SWNE_13: -8645576189200382162
+      SwordsmanRun_SWNE_14: -5628440350218159344
+      SwordsmanRun_SWNE_15: -6344409551048415607
+      SwordsmanRun_SWNE_16: 7589056543379954582
+      SwordsmanRun_SWNE_17: 2300487514563304979
+      SwordsmanRun_SWNE_18: 7857133494345177807
+      SwordsmanRun_SWNE_19: -5419720523443357417
+      SwordsmanRun_SWNE_2: -6532483929723806732
+      SwordsmanRun_SWNE_20: -3840031768377977289
+      SwordsmanRun_SWNE_21: -7345922859210188537
+      SwordsmanRun_SWNE_22: 3140093250356232887
+      SwordsmanRun_SWNE_23: 3285513326578927441
+      SwordsmanRun_SWNE_24: 5773099039863976413
+      SwordsmanRun_SWNE_25: 7483702817759602204
+      SwordsmanRun_SWNE_26: 6869922958863861486
+      SwordsmanRun_SWNE_27: -6091883476719174096
+      SwordsmanRun_SWNE_28: -6052018643404339099
+      SwordsmanRun_SWNE_29: 8847253960966036232
+      SwordsmanRun_SWNE_3: -806862982372193594
+      SwordsmanRun_SWNE_30: -8292944541933867892
+      SwordsmanRun_SWNE_31: -6714018025558199956
+      SwordsmanRun_SWNE_32: 3320453070131468134
+      SwordsmanRun_SWNE_33: -7370757815456201741
+      SwordsmanRun_SWNE_34: -6122024738501600342
+      SwordsmanRun_SWNE_35: -5693551381434765272
+      SwordsmanRun_SWNE_36: 2806851847468660477
+      SwordsmanRun_SWNE_37: -6725874882078692405
+      SwordsmanRun_SWNE_38: -4136227427955736708
+      SwordsmanRun_SWNE_39: 634484517453733267
+      SwordsmanRun_SWNE_4: -5526125293691837124
+      SwordsmanRun_SWNE_40: 2698293465027194139
+      SwordsmanRun_SWNE_41: 6500901233652313390
+      SwordsmanRun_SWNE_42: 6402031007442555923
+      SwordsmanRun_SWNE_43: 3841196863795571795
+      SwordsmanRun_SWNE_44: 3382018030429010382
+      SwordsmanRun_SWNE_45: -2146195105054775879
+      SwordsmanRun_SWNE_46: 3436458589507459940
+      SwordsmanRun_SWNE_47: -4585714673608370220
+      SwordsmanRun_SWNE_48: -3376285121281208923
+      SwordsmanRun_SWNE_49: -1882559211730910013
+      SwordsmanRun_SWNE_5: 8314192358227149553
+      SwordsmanRun_SWNE_50: 8422801073125181961
+      SwordsmanRun_SWNE_51: 4601670198334553444
+      SwordsmanRun_SWNE_6: 3251650592230245066
+      SwordsmanRun_SWNE_7: 3637028124791910486
+      SwordsmanRun_SWNE_8: 1046090033593814586
+      SwordsmanRun_SWNE_9: 6452064059000867752
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -289,10 +289,7 @@ public sealed class LobbyCharacterSeats : MonoBehaviour
 
         image.enabled = image.sprite != null;
 
-        captions[seat].text =
-            string.IsNullOrEmpty(player)
-            ? character
-            : player + " · " + character;
+        captions[seat].text = "";
     }
 
     private static RectTransform Rect(

@@ -157,7 +157,7 @@ public class GameFlowManager : MonoBehaviour
         // 판 도중에 방으로 나가면 임시 정령 카드 폐기
         if (currentState == FlowState.Playing)
         {
-            SpiritRewardManager.Instance?.DiscardPendingCards();
+            SpiritRewardManager.Instance?.DiscardPendingSpirits();
         }
 
         currentState = FlowState.Room;
@@ -204,18 +204,18 @@ public class GameFlowManager : MonoBehaviour
         currentState = FlowState.Result;
 
         var rewardMgr = SpiritRewardManager.Instance;
-        rewardMgr?.ClaimPendingCardsToInventory();
+        rewardMgr?.ClaimPendingSpirits();
 
         ApplyStateUI();
 
         if (resultSummaryText != null)
         {
             int totalOwned = rewardMgr != null
-                ? rewardMgr.OwnedCards.Count
+                ? rewardMgr.TotalOwned
                 : 0;
 
             resultSummaryText.text =
-                $"{resultTitle}\n총 보유 정령 카드: {totalOwned}장";
+                $"{resultTitle}\n총 보유 정령: {totalOwned}개";
         }
     }
 

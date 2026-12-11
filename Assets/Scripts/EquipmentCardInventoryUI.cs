@@ -1,6 +1,7 @@
 
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using TMPro;
 
 public class EquipmentCardInventoryUI : MonoBehaviour
@@ -28,10 +29,189 @@ public class EquipmentCardInventoryUI : MonoBehaviour
     // 현재 선택한 카드
     private EquipmentCard selectedCard;
 
+    private SpiritRewardManager spirits;
+    private TMP_Text[] spiritCountLabels;
+    private TMP_Text enhancementCostLabel;
+    private Button hoveredActionButton;
+
+    private void Awake()
+    {
+        var frame = transform.Find("InventoryFrame");
+        if (frame == null) return;
+
+        ResizeFooterButton(equipButton, 108f, 40f, 176f);
+        ResizeFooterButton(enhanceButton, 300f, 40f, 176f);
+        var close = frame.Find("CloseButton");
+        if (close != null)
+            ResizeFooterButton(close.GetComponent<Button>(), -95f, 8f, 144f);
+
+        foreach (string panelName in new[] { "OwnedEquipment", "EquippedCardPanel" })
+        {
+            if (frame.Find(panelName) is RectTransform panel)
+                panel.offsetMin = new Vector2(panel.offsetMin.x, Mathf.Max(82f, panel.offsetMin.y));
+        }
+
+        TMP_Text fontSource = equipButton != null ? equipButton.GetComponentInChildren<TMP_Text>(true) : equipmentDetailText;
+        enhancementCostLabel = CreateMaterialLabel(frame, fontSource, "EnhancementCost", 25f);
+        SetLabelBounds(enhancementCostLabel.rectTransform, 0f, 1f, 0f, new Vector2(412f, 8f), new Vector2(-176f, 72f));
+        enhancementCostLabel.alignment = TextAlignmentOptions.MidlineLeft;
+        RegisterActionHover(equipButton);
+        RegisterActionHover(enhanceButton);
+
+        var equippedPanel = frame.Find("EquippedCardPanel");
+        if (equippedPanel == null) return;
+
+        var hint = equippedPanel.Find("UnequipHint")?.GetComponent<TMP_Text>();
+        if (hint != null)
+        {
+            hint.fontSize = 27f;
+            hint.enableAutoSizing = false;
+            hint.rectTransform.sizeDelta = new Vector2(-20f, 46f);
+            hint.rectTransform.anchoredPosition = new Vector2(0f, 34f);
+            hint.text = "슬롯을 눌러 장착 해제";
+        }
+
+        var heading = CreateMaterialLabel(equippedPanel, fontSource, "SpiritMaterialsTitle", 28f);
+        heading.text = "강화 재료";
+        heading.color = new Color32(255, 230, 178, 255);
+        SetLabelBounds(heading.rectTransform, 0f, 1f, 1f, new Vector2(16f, -83f), new Vector2(-16f, -44f));
+
+        spiritCountLabels = new TMP_Text[4];
+        for (int i = 0; i < spiritCountLabels.Length; i++)
+        {
+            var label = CreateMaterialLabel(equippedPanel, fontSource, $"SpiritCount{i}", 27f);
+            float left = (i % 2) * 0.5f;
+            float top = -88f - (i / 2) * 43f;
+            SetLabelBounds(label.rectTransform, left, left + 0.5f, 1f, new Vector2(16f, top - 39f), new Vector2(-10f, top));
+            spiritCountLabels[i] = label;
+        }
+
+        spiritCountLabels[0].color = new Color32(255, 150, 109, 255);
+        spiritCountLabels[1].color = new Color32(151, 207, 255, 255);
+        spiritCountLabels[2].color = new Color32(159, 225, 166, 255);
+        spiritCountLabels[3].color = new Color32(239, 204, 128, 255);
+    }
+
+    private void RegisterActionHover(Button button)
+    {
+        if (button == null) return;
+
+        var trigger = button.GetComponent<EventTrigger>() ?? button.gameObject.AddComponent<EventTrigger>();
+        var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+        enter.callback.AddListener(_ =>
+        {
+            hoveredActionButton = button;
+            RefreshActionHint();
+        });
+
+        var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+        exit.callback.AddListener(_ =>
+        {
+            if (hoveredActionButton != button) return;
+
+            hoveredActionButton = null;
+            RefreshActionHint();
+        });
+
+        trigger.triggers.Add(enter);
+        trigger.triggers.Add(exit);
+    }
+
+    private static void ResizeFooterButton(Button button, float x, float y, float width)
+    {
+        if (button == null) return;
+
+        var rect = (RectTransform)button.transform;
+        rect.anchoredPosition = new Vector2(x, y);
+        rect.sizeDelta = new Vector2(width, 64f);
+
+        var label = button.GetComponentInChildren<TMP_Text>(true);
+        if (label == null) return;
+
+        label.enableAutoSizing = false;
+        label.fontSize = 32f;
+    }
+
+    private static TMP_Text CreateMaterialLabel(Transform parent, TMP_Text fontSource, string name, float size)
+    {
+        var label = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI))
+            .GetComponent<TextMeshProUGUI>();
+        label.rectTransform.SetParent(parent, false);
+        if (fontSource != null)
+            label.font = fontSource.font;
+
+        label.fontSize = size;
+        label.alignment = TextAlignmentOptions.MidlineLeft;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.raycastTarget = false;
+        return label;
+    }
+
+    private static void SetLabelBounds(RectTransform label, float left, float right, float vertical, Vector2 min, Vector2 max)
+    {
+        label.anchorMin = new Vector2(left, vertical);
+        label.anchorMax = new Vector2(right, vertical);
+        label.offsetMin = min;
+        label.offsetMax = max;
+    }
+
+    private void RefreshSpiritMaterials()
+    {
+        if (spiritCountLabels != null)
+        {
+            for (int i = 0; i < spiritCountLabels.Length; i++)
+            {
+                var element = (ElementType)((int)SpiritRewardManager.FirstElement + i);
+                int owned = spirits?.GetCount(element) ?? 0;
+                spiritCountLabels[i].text = $"{SpiritRewardManager.GetName(element)} 정령  {owned:N0}";
+            }
+        }
+
+        RefreshActionHint();
+    }
+
+    private void RefreshActionHint()
+    {
+        if (enhancementCostLabel == null) return;
+
+        enhancementCostLabel.color = new Color32(255, 232, 195, 255);
+        if (hoveredActionButton != null && hoveredActionButton == equipButton)
+        {
+            enhancementCostLabel.text = "장착할 장비를 선택하세요";
+            return;
+        }
+
+        if (selectedCard == null)
+        {
+            enhancementCostLabel.text = hoveredActionButton != null && hoveredActionButton == enhanceButton
+                ? "강화할 장비를 선택하세요"
+                : string.Empty;
+            return;
+        }
+
+        int required = EquipmentUpgradeManager.GetRequiredSpiritCount(selectedCard.enhanceLevel);
+        int available = spirits?.GetCount(selectedCard.element) ?? 0;
+        string elementName = SpiritRewardManager.GetName(selectedCard.element);
+        enhancementCostLabel.text = required == 0
+            ? "최대 강화 단계"
+            : $"+{selectedCard.enhanceLevel + 1} 강화 · {elementName} 정령 {required}개 필요 / {available:N0}개 보유";
+        if (required > available)
+            enhancementCostLabel.color = new Color32(255, 162, 130, 255);
+    }
+
+    private void OnDisable()
+    {
+        hoveredActionButton = null;
+        if (spirits != null)
+            spirits.InventoryChanged -= RefreshSpiritMaterials;
+    }
+
+
     private void OnEnable()
     {
-        Debug.Log("인벤토리 활성화 시 매니저 확인: " +
-            (EquipmentCardManager.Instance != null));
+        spirits = SpiritRewardManager.Instance;
+        if (spirits != null)
+            spirits.InventoryChanged += RefreshSpiritMaterials;
 
         selectedCard = null;
 
@@ -254,6 +434,7 @@ public class EquipmentCardInventoryUI : MonoBehaviour
     private void UpdateSelectedCardDetails()
     {
         HideTooltip();
+        RefreshSpiritMaterials();
     }
 
 
@@ -471,7 +652,7 @@ public class EquipmentCardInventoryUI : MonoBehaviour
         else
         {
             Debug.LogWarning(
-                "강화 실패: 필요한 정령 카드가 없거나 최대 강화 상태입니다."
+                "강화 실패: 같은 속성의 정령 수량이 부족하거나 최대 강화 상태입니다."
             );
         }
     }

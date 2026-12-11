@@ -1,16 +1,6 @@
 using UnityEngine;
 
-// 테스트용 단축키: 정령 카드 합성 및 장비 강화 연출을 확인한다.
-// 강화는 "장착 중인 장비 카드"를 대상으로 하므로, 먼저 인벤토리에서 장비를 장착해야 한다.
-//
-//  F1 : 테스트 속성 정령 카드(0등급) 8장 지급   (+3까지 올리는 데 7장 필요)
-//  F2 : 0등급 카드 2장 → 1등급 1장 합성
-//  F4 : 합성 가능한 1~7등급 중 가장 낮은 정령 카드 2장 합성
-//  F3 : 장착한 무기 강화   F5 : 장착한 방어구 강화   F6 : 장착한 마법진 강화
-//  F7 : 장착한 장비의 강화 단계를 모두 +0으로 초기화 (다시 테스트할 때)
-//  F8 : 테스트 속성 전환 (불 → 물 → 바람 → 흙). 강화할 장비의 속성과 같은 카드로 테스트해야 한다.
-//
-// +3까지 순서: F1 → F3 → F2 → F3 → F2 → F2 → F4 → F3
+// F1: 선택 속성 정령 지급. F3/F5/F6: 장착 장비 강화. F7: 강화 초기화. F8: 속성 변경.
 public class UpgradeTestHotkey : MonoBehaviour
 {
     [SerializeField] private int giveCount = 8;
@@ -24,15 +14,7 @@ public class UpgradeTestHotkey : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.F1))
         {
-            upg.GiveTestCards(testElement, 0, giveCount);
-        }
-        else if (Input.GetKeyDown(KeyCode.F2))
-        {
-            upg.FuseSpiritCards(testElement, 0);
-        }
-        else if (Input.GetKeyDown(KeyCode.F4))
-        {
-            FuseHigherGrade(upg);
+            SpiritRewardManager.Instance?.GrantSpirits(testElement, giveCount);
         }
         else if (Input.GetKeyDown(KeyCode.F3))
         {
@@ -55,28 +37,6 @@ public class UpgradeTestHotkey : MonoBehaviour
             testElement = NextElement(testElement);
             Debug.Log($"테스트 속성 전환: {testElement}");
         }
-    }
-
-    private void FuseHigherGrade(EquipmentUpgradeManager upg)
-    {
-        var rewards = SpiritRewardManager.Instance;
-        if (rewards == null) return;
-
-        int[] counts = new int[EquipmentUpgradeManager.MaxEnhanceLevel - 1];
-        foreach (SpiritCard card in rewards.OwnedCards)
-        {
-            if (card.element == testElement && card.grade > 0 && card.grade < counts.Length)
-                counts[card.grade]++;
-        }
-
-        for (int grade = 1; grade < counts.Length; grade++)
-        {
-            if (counts[grade] < 2) continue;
-            upg.FuseSpiritCards(testElement, grade);
-            return;
-        }
-
-        Debug.LogWarning("테스트: 합성 가능한 1~7등급 정령 카드가 없습니다.");
     }
 
     private void EnhanceEquippedSlot(int slotIndex)

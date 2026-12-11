@@ -157,14 +157,18 @@ public class EquipmentCardManager : MonoBehaviour
     "boots",
     "Magiccircle",
     "Staff",
-    "Sword"
+    "Sword",
+    "Bow",
+    "Shield",
+    "Pendant"
 };
 
         foreach (string equipmentName in equipmentNames)
         {
-            Sprite[] sprites = Resources.LoadAll<Sprite>(
-                "EquipmentIcons/" + equipmentName
-            );
+            string folder = equipmentName is "Bow" or "Shield" or "Pendant"
+                ? "EquipmentIcons/Sliced/"
+                : "EquipmentIcons/";
+            Sprite[] sprites = Resources.LoadAll<Sprite>(folder + equipmentName);
 
             equipmentSprites[equipmentName] = sprites;
 
@@ -189,6 +193,11 @@ public class EquipmentCardManager : MonoBehaviour
         {
             switch (card.equipmentType)
             {
+                case EquipmentType.Bow:
+                case EquipmentType.Shield:
+                case EquipmentType.Pendant:
+                    equipmentName = card.equipmentType.ToString();
+                    break;
                 case EquipmentType.Armor:
                     equipmentName = "armor";
                     break;

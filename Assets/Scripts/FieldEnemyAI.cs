@@ -16,7 +16,16 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
     [Header("상태 효과")]
     public bool statusImmune = false;   // 체크하면 넉백·둔화 무시 (보스용)
 
+    [Header("8방향 외형 (남, 남서, 서, 북서, 북, 북동, 동, 남동)")]
+    [SerializeField] private Sprite[] facingSprites;
+
+    [Header("원거리 공격 (궁수)")]
+    [SerializeField] private Projectile arrowPrefab;
+    [SerializeField] private Sprite arrowSprite;
+    [SerializeField, Min(0.1f)] private float arrowSpeed = 9f;
+
     private const float KnockbackDuration = 0.2f;
+    private Vector2 attackDirection = Vector2.down;
 
     private Transform playerTransform;
     private Rigidbody2D rb;
@@ -27,6 +36,10 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
 
     private bool isWindingUp;
     private float windupTimer;
+    private float followThroughTimer;
+    private bool pursuing;
+    private int facingIndex;
+    private FieldEnemyAnimation visualAnimation;
 
     private Vector2 knockbackVelocity;
     private float knockbackTimer;
@@ -39,7 +52,10 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
         rb = GetComponent<Rigidbody2D>();
         startPosition = transform.position;
         sr = GetComponentInChildren<SpriteRenderer>();
+        visualAnimation = FieldEnemyAnimation.Create(gameObject.name, sr);
+        if (visualAnimation != null) sr = visualAnimation.Renderer;
         if (sr != null) baseColor = sr.color;
+        UpdateFacing(Vector2.down);
     }
 
     private void OnEnable()
@@ -53,6 +69,8 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
         lastAttackTime = -attackCooldown;
 
         isWindingUp = false;
+        followThroughTimer = 0f;
+        pursuing = false;
         knockbackTimer = 0f;
         slowTimer = 0f;
         SetTelegraph(false);
@@ -64,6 +82,9 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
         lastAttackTime = -attackCooldown;
         isWindingUp = false;
         windupTimer = 0f;
+        followThroughTimer = 0f;
+        pursuing = false;
+        UpdateFacing(Vector2.down);
         SetTelegraph(false);
 
         knockbackTimer = 0f;
@@ -78,11 +99,14 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
     private void OnDisable()
     {
         isWindingUp = false;
+        followThroughTimer = 0f;
+        pursuing = false;
         SetTelegraph(false);
     }
 
     private void FixedUpdate()
     {
+        pursuing = false;
         // 1. 게임 플레이 중이 아니면 즉시 정지 (결과창 밀림 방지)
         if (GameFlowManager.Instance != null &&
             GameFlowManager.Instance.currentState != GameFlowManager.FlowState.Playing)
@@ -115,34 +139,81 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
             if (windupTimer <= 0f)
             {
                 isWindingUp = false;
+                followThroughTimer = visualAnimation != null ? FieldEnemyAnimation.FollowThroughDuration : 0f;
                 SetTelegraph(false);
                 HitPlayer();
             }
             return;
         }
 
+        if (followThroughTimer > 0f)
+        {
+            followThroughTimer -= Time.fixedDeltaTime;
+            rb.linearVelocity = Vector2.zero;
+            return;
+        }
+
         // 4. 플레이어와의 거리 및 방향 계산
         Vector2 direction = (playerTransform.position - transform.position);
         float distance = direction.magnitude;
+        UpdateFacing(direction);
 
         if (distance > stopDistance)
         {
             // 사거리 밖이면 플레이어를 향해 이동
             Vector2 moveDir = direction.normalized;
+            pursuing = true;
             rb.linearVelocity = moveDir * moveSpeed * SlowMul;
         }
         else
         {
             // 사거리 안에 들어오면 멈춰서 공격 준비
             rb.linearVelocity = Vector2.zero;
-            TryStartAttack();
+            TryStartAttack(direction);
         }
     }
 
-    private void TryStartAttack()
+    private void UpdateFacing(Vector2 direction)
+    {
+        if (sr == null || facingSprites == null || facingSprites.Length != 8 ||
+            direction.sqrMagnitude < 0.001f)
+            return;
+
+        float clockwiseAngle = Mathf.Atan2(-direction.x, -direction.y) * Mathf.Rad2Deg;
+        facingIndex = Mathf.RoundToInt(clockwiseAngle / 45f) & 7;
+        if (visualAnimation == null && facingSprites[facingIndex] != null)
+            sr.sprite = facingSprites[facingIndex];
+    }
+
+    private void LateUpdate()
+    {
+        if (visualAnimation == null || facingSprites == null || facingSprites.Length != 8) return;
+
+        bool playing = GameFlowManager.Instance == null ||
+            GameFlowManager.Instance.currentState == GameFlowManager.FlowState.Playing;
+        int attackFrame = -1;
+        if (playing && isWindingUp)
+        {
+            int preparationFrames = arrowPrefab != null ? 3 : 2;
+            float progress = 1f - windupTimer / Mathf.Max(0.01f, attackWindup);
+            attackFrame = Mathf.Clamp((int)(progress * preparationFrames), 0, preparationFrames - 1);
+        }
+        else if (playing && followThroughTimer > 0f)
+        {
+            attackFrame = arrowPrefab == null &&
+                followThroughTimer > FieldEnemyAnimation.FollowThroughDuration * 0.5f ? 2 : 3;
+        }
+
+        float speed = rb.linearVelocity.magnitude;
+        visualAnimation.UpdatePose(facingIndex, facingSprites[facingIndex], playing && pursuing && speed > 0.05f,
+            speed, attackFrame);
+    }
+
+    private void TryStartAttack(Vector2 direction)
     {
         if (Time.time - lastAttackTime < attackCooldown) return;
         lastAttackTime = Time.time;
+        attackDirection = direction.sqrMagnitude > 0.001f ? direction.normalized : Vector2.down;
 
         isWindingUp = true;
         windupTimer = attackWindup;
@@ -157,6 +228,16 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
         float distance = Vector2.Distance(playerTransform.position, transform.position);
         if (distance > stopDistance * 1.3f) return;
 
+        if (arrowPrefab != null)
+        {
+            float angle = Mathf.Atan2(attackDirection.y, attackDirection.x) * Mathf.Rad2Deg;
+            Vector2 launchPosition = (Vector2)transform.position + attackDirection * 0.42f;
+            Projectile arrow = Instantiate(arrowPrefab, launchPosition, Quaternion.Euler(0f, 0f, angle));
+            arrow.InitEnemyArrow(gameObject, attackDamage, attackDirection * arrowSpeed, arrowSprite,
+                sr != null ? sr.sortingOrder + 1 : 1);
+            return;
+        }
+
         if (playerTransform.TryGetComponent<PlayerController>(out var playerController))
         {
             playerController.TakeDamage(attackDamage);
@@ -170,6 +251,7 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
         if (statusImmune) return;
         knockbackVelocity = direction.normalized * force;
         knockbackTimer = KnockbackDuration;
+        followThroughTimer = 0f;
 
         if (isWindingUp)
         {

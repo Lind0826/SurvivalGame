@@ -1,0 +1,1079 @@
+fileFormatVersion: 2
+guid: 202bb72198601934d9932a3962f9c142
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 6203105728789254234
+    second: Pendant_0
+  - first:
+      213: 8718627558850415167
+    second: Pendant_1
+  - first:
+      213: 3218315822708578948
+    second: Pendant_2
+  - first:
+      213: 8409463095512997531
+    second: Pendant_3
+  - first:
+      213: -6941449045502845582
+    second: Pendant_4
+  - first:
+      213: -4198233722155237692
+    second: Pendant_5
+  - first:
+      213: 6849958281880401381
+    second: Pendant_6
+  - first:
+      213: -2976884818425527446
+    second: Pendant_7
+  - first:
+      213: -460359144610764426
+    second: Pendant_8
+  - first:
+      213: 3838338224584584726
+    second: Pendant_9
+  - first:
+      213: -6100162010207488609
+    second: Pendant_10
+  - first:
+      213: -4603217220444281285
+    second: Pendant_11
+  - first:
+      213: 65341672590012665
+    second: Pendant_12
+  - first:
+      213: 7538195125120788993
+    second: Pendant_13
+  - first:
+      213: -444257457018356558
+    second: Pendant_14
+  - first:
+      213: 5455008357917784190
+    second: Pendant_15
+  - first:
+      213: 9099390868650552732
+    second: Pendant_16
+  - first:
+      213: -2200511601370659331
+    second: Pendant_17
+  - first:
+      213: 1753747763101254414
+    second: Pendant_18
+  - first:
+      213: 2935933493997473637
+    second: Pendant_19
+  - first:
+      213: -5688768157912403581
+    second: Pendant_20
+  - first:
+      213: -6750309982065409680
+    second: Pendant_21
+  - first:
+      213: -6922780303466931345
+    second: Pendant_22
+  - first:
+      213: 4361639794929387545
+    second: Pendant_23
+  - first:
+      213: -8263894774621214277
+    second: Pendant_24
+  - first:
+      213: -2368999530751586885
+    second: Pendant_25
+  - first:
+      213: -8656160214806860618
+    second: Pendant_26
+  - first:
+      213: 5638126204297521322
+    second: Pendant_27
+  - first:
+      213: 6191151030139292698
+    second: Pendant_28
+  - first:
+      213: -6662148143543779622
+    second: Pendant_29
+  - first:
+      213: 4247289998856805774
+    second: Pendant_30
+  - first:
+      213: 8445841097304744605
+    second: Pendant_31
+  - first:
+      213: -6962766910636837128
+    second: Pendant_32
+  - first:
+      213: 8004834740130136603
+    second: Pendant_33
+  - first:
+      213: 5718043054533958567
+    second: Pendant_34
+  - first:
+      213: -2882105731145044807
+    second: Pendant_35
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Pendant_0
+      rect:
+        serializedVersion: 2
+        x: 7
+        y: 355
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a509cac7bcbd51650800000000000000
+      internalID: 6203105728789254234
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_1
+      rect:
+        serializedVersion: 2
+        x: 103
+        y: 355
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3ac53e4299cef870800000000000000
+      internalID: 8718627558850415167
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_2
+      rect:
+        serializedVersion: 2
+        x: 199
+        y: 355
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 48a509b7031c9ac20800000000000000
+      internalID: 3218315822708578948
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_3
+      rect:
+        serializedVersion: 2
+        x: 295
+        y: 355
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b9e1fcf412a64b470800000000000000
+      internalID: 8409463095512997531
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_4
+      rect:
+        serializedVersion: 2
+        x: 391
+        y: 355
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 27d1458ded40baf90800000000000000
+      internalID: -6941449045502845582
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_5
+      rect:
+        serializedVersion: 2
+        x: 487
+        y: 355
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4cefed24ca0ecb5c0800000000000000
+      internalID: -4198233722155237692
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_6
+      rect:
+        serializedVersion: 2
+        x: 583
+        y: 355
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e5f9b5c3c0ff0f50800000000000000
+      internalID: 6849958281880401381
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_7
+      rect:
+        serializedVersion: 2
+        x: 679
+        y: 355
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a634e74a70bffa6d0800000000000000
+      internalID: -2976884818425527446
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_8
+      rect:
+        serializedVersion: 2
+        x: 775
+        y: 355
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6796f5c0cc97c99f0800000000000000
+      internalID: -460359144610764426
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_9
+      rect:
+        serializedVersion: 2
+        x: 7
+        y: 239
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 61eea246744844530800000000000000
+      internalID: 3838338224584584726
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_10
+      rect:
+        serializedVersion: 2
+        x: 103
+        y: 239
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f95ff35c8fed75ba0800000000000000
+      internalID: -6100162010207488609
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_11
+      rect:
+        serializedVersion: 2
+        x: 199
+        y: 239
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b36257fa3561e10c0800000000000000
+      internalID: -4603217220444281285
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_12
+      rect:
+        serializedVersion: 2
+        x: 295
+        y: 239
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f0f1cfa7e328e000800000000000000
+      internalID: 65341672590012665
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_13
+      rect:
+        serializedVersion: 2
+        x: 391
+        y: 239
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 10ae768f68c0d9860800000000000000
+      internalID: 7538195125120788993
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_14
+      rect:
+        serializedVersion: 2
+        x: 487
+        y: 239
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2bc3a95523ea5d9f0800000000000000
+      internalID: -444257457018356558
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_15
+      rect:
+        serializedVersion: 2
+        x: 583
+        y: 239
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e78f97c133514bb40800000000000000
+      internalID: 5455008357917784190
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_16
+      rect:
+        serializedVersion: 2
+        x: 679
+        y: 239
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c9d695ec8c7874e70800000000000000
+      internalID: 9099390868650552732
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_17
+      rect:
+        serializedVersion: 2
+        x: 775
+        y: 239
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df50d2c7b563671e0800000000000000
+      internalID: -2200511601370659331
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_18
+      rect:
+        serializedVersion: 2
+        x: 7
+        y: 123
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e03494d7c40965810800000000000000
+      internalID: 1753747763101254414
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_19
+      rect:
+        serializedVersion: 2
+        x: 103
+        y: 123
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 56f04e125f78eb820800000000000000
+      internalID: 2935933493997473637
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_20
+      rect:
+        serializedVersion: 2
+        x: 199
+        y: 123
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 381f312308f6d01b0800000000000000
+      internalID: -5688768157912403581
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_21
+      rect:
+        serializedVersion: 2
+        x: 295
+        y: 123
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 071c73306d41252a0800000000000000
+      internalID: -6750309982065409680
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_22
+      rect:
+        serializedVersion: 2
+        x: 391
+        y: 123
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f6b58c11ef75def90800000000000000
+      internalID: -6922780303466931345
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_23
+      rect:
+        serializedVersion: 2
+        x: 487
+        y: 123
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 91849f6d848a78c30800000000000000
+      internalID: 4361639794929387545
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_24
+      rect:
+        serializedVersion: 2
+        x: 583
+        y: 123
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb9ee798c7fb05d80800000000000000
+      internalID: -8263894774621214277
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_25
+      rect:
+        serializedVersion: 2
+        x: 679
+        y: 123
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bbd0c707a7f9f1fd0800000000000000
+      internalID: -2368999530751586885
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_26
+      rect:
+        serializedVersion: 2
+        x: 775
+        y: 123
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6bc619d95242fd780800000000000000
+      internalID: -8656160214806860618
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_27
+      rect:
+        serializedVersion: 2
+        x: 7
+        y: 7
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa8a9f529e5ae3e40800000000000000
+      internalID: 5638126204297521322
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_28
+      rect:
+        serializedVersion: 2
+        x: 103
+        y: 7
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a1c0f3e4f036be550800000000000000
+      internalID: 6191151030139292698
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_29
+      rect:
+        serializedVersion: 2
+        x: 199
+        y: 7
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ade7b0f9f8b4b83a0800000000000000
+      internalID: -6662148143543779622
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_30
+      rect:
+        serializedVersion: 2
+        x: 295
+        y: 7
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e8ddde730c761fa30800000000000000
+      internalID: 4247289998856805774
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_31
+      rect:
+        serializedVersion: 2
+        x: 391
+        y: 7
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d92ae32eab7a53570800000000000000
+      internalID: 8445841097304744605
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_32
+      rect:
+        serializedVersion: 2
+        x: 487
+        y: 7
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f6b5a592684f5f90800000000000000
+      internalID: -6962766910636837128
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_33
+      rect:
+        serializedVersion: 2
+        x: 583
+        y: 7
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b12c923e8c2e61f60800000000000000
+      internalID: 8004834740130136603
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_34
+      rect:
+        serializedVersion: 2
+        x: 679
+        y: 7
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7abd2e3dcd19a5f40800000000000000
+      internalID: 5718043054533958567
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Pendant_35
+      rect:
+        serializedVersion: 2
+        x: 775
+        y: 7
+        width: 90
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9bc6bf98b14b008d0800000000000000
+      internalID: -2882105731145044807
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Pendant_0: 6203105728789254234
+      Pendant_1: 8718627558850415167
+      Pendant_10: -6100162010207488609
+      Pendant_11: -4603217220444281285
+      Pendant_12: 65341672590012665
+      Pendant_13: 7538195125120788993
+      Pendant_14: -444257457018356558
+      Pendant_15: 5455008357917784190
+      Pendant_16: 9099390868650552732
+      Pendant_17: -2200511601370659331
+      Pendant_18: 1753747763101254414
+      Pendant_19: 2935933493997473637
+      Pendant_2: 3218315822708578948
+      Pendant_20: -5688768157912403581
+      Pendant_21: -6750309982065409680
+      Pendant_22: -6922780303466931345
+      Pendant_23: 4361639794929387545
+      Pendant_24: -8263894774621214277
+      Pendant_25: -2368999530751586885
+      Pendant_26: -8656160214806860618
+      Pendant_27: 5638126204297521322
+      Pendant_28: 6191151030139292698
+      Pendant_29: -6662148143543779622
+      Pendant_3: 8409463095512997531
+      Pendant_30: 4247289998856805774
+      Pendant_31: 8445841097304744605
+      Pendant_32: -6962766910636837128
+      Pendant_33: 8004834740130136603
+      Pendant_34: 5718043054533958567
+      Pendant_35: -2882105731145044807
+      Pendant_4: -6941449045502845582
+      Pendant_5: -4198233722155237692
+      Pendant_6: 6849958281880401381
+      Pendant_7: -2976884818425527446
+      Pendant_8: -460359144610764426
+      Pendant_9: 3838338224584584726
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

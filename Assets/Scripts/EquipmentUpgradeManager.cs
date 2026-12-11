@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 // 장비가 캐릭터에게 제공하는 능력치 보너스
@@ -128,102 +127,30 @@ public class EquipmentUpgradeManager : MonoBehaviour
         return new EquipmentStatBonus();
     }
 
-    // 테스트용 정령 카드 지급
-    public void GiveTestCards(ElementType element, int grade, int count)
-    {
-        var mgr = SpiritRewardManager.Instance;
-        if (mgr == null) return;
+    public static int GetRequiredSpiritCount(int currentLevel) =>
+        currentLevel >= 0 && currentLevel < MaxEnhanceLevel ? currentLevel + 1 : 0;
 
-        for (int i = 0; i < count; i++)
-        {
-            mgr.OwnedCards.Add(new SpiritCard(element, grade));
-        }
-
-        Debug.Log($"테스트 카드 지급: {element} {grade}등급 {count}장 (총 보유: {mgr.OwnedCards.Count}장)");
-    }
-
-    // 정령 카드 2장 합성
-    public bool FuseSpiritCards(ElementType element, int grade)
-    {
-        var mgr = SpiritRewardManager.Instance;
-        if (mgr == null) return false;
-
-        List<SpiritCard> matching = new List<SpiritCard>();
-
-        foreach (var card in mgr.OwnedCards)
-        {
-            if (card.element == element && card.grade == grade)
-            {
-                matching.Add(card);
-
-                if (matching.Count == 2) break;
-            }
-        }
-
-        if (matching.Count < 2)
-        {
-            Debug.LogWarning($"합성 실패: [{element} / {grade}등급] 카드가 2장 미만입니다.");
-            return false;
-        }
-
-        mgr.OwnedCards.Remove(matching[0]);
-        mgr.OwnedCards.Remove(matching[1]);
-
-        SpiritCard upgradedCard = new SpiritCard(element, grade + 1);
-        mgr.OwnedCards.Add(upgradedCard);
-
-        Debug.Log($"합성 성공! {upgradedCard} 획득 (총 보유: {mgr.OwnedCards.Count}장)");
-        return true;
-    }
-
-    // 장비 강화
     public bool EnhanceItem(EquippedItem item)
     {
         if (item == null) return false;
 
-        if (item.enhanceLevel >= MaxEnhanceLevel)
-        {
-            Debug.LogWarning($"{item.itemName}은 이미 최대 강화(+{MaxEnhanceLevel})입니다.");
+        int required = GetRequiredSpiritCount(item.enhanceLevel);
+        var spirits = SpiritRewardManager.Instance;
+        if (required == 0 || spirits == null || !spirits.TrySpendSpirits(item.element, required))
             return false;
-        }
 
-        var mgr = SpiritRewardManager.Instance;
-        if (mgr == null) return false;
-
-        int requiredGrade = item.enhanceLevel;
-        SpiritCard targetCard = null;
-
-        foreach (var card in mgr.OwnedCards)
-        {
-            if (card.element == item.element && card.grade == requiredGrade)
-            {
-                targetCard = card;
-                break;
-            }
-        }
-
-        if (targetCard == null)
-        {
-            Debug.LogWarning($"강화 실패: {item.itemName}(+{item.enhanceLevel})에 필요한 [{item.element} / {requiredGrade}등급] 카드가 없습니다.");
-            return false;
-        }
-
-        mgr.OwnedCards.Remove(targetCard);
         item.enhanceLevel++;
-
-        Debug.Log($"강화 성공! {item.itemName} → +{item.enhanceLevel} (능력치 보너스: +{item.GetStatBonus()})");
-
+        Debug.Log($"강화 성공! {item.itemName} +{item.enhanceLevel} ({SpiritRewardManager.GetName(item.element)} 정령 {required}개 사용)");
         return true;
     }
 
-    [ContextMenu("테스트 정령 카드 12장 지급")]
+    [ContextMenu("테스트 정령 12개 지급")]
     public void GiveTestSpiritCards()
     {
-        GiveTestCards(ElementType.Fire, 0, 3);
-        GiveTestCards(ElementType.Water, 0, 3);
-        GiveTestCards(ElementType.Earth, 0, 3);
-        GiveTestCards(ElementType.Wind, 0, 3);
+        var spirits = SpiritRewardManager.Instance;
+        if (spirits == null) return;
 
-        Debug.Log("테스트 정령 카드 총 12장 지급 완료");
+        for (int i = (int)SpiritRewardManager.FirstElement; i <= (int)SpiritRewardManager.LastElement; i++)
+            spirits.GrantSpirits((ElementType)i, 3);
     }
 }

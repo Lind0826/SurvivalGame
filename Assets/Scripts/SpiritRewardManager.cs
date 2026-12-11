@@ -1,39 +1,21 @@
-
-using System.Collections.Generic;
+using System;
 using UnityEngine;
-
-[System.Serializable]
-public class SpiritCard
-{
-    public ElementType element;
-    public int grade;
-
-    public SpiritCard(ElementType element, int grade)
-    {
-        this.element = element;
-        this.grade = grade;
-    }
-
-    public override string ToString()
-    {
-        return $"[{element} / {grade}등급]";
-    }
-}
 
 public class SpiritRewardManager : MonoBehaviour
 {
+    public const ElementType FirstElement = ElementType.Fire;
+    public const ElementType LastElement = ElementType.Earth;
+
     public static SpiritRewardManager Instance { get; private set; }
 
-    // 임시 보상 카드
-    private readonly List<SpiritCard> pendingCards = new List<SpiritCard>();
+    private readonly int[] owned = new int[(int)LastElement + 1];
+    private readonly int[] pending = new int[(int)LastElement + 1];
 
-    // 실제 보유 카드
-    public List<SpiritCard> OwnedCards { get; private set; }
-        = new List<SpiritCard>();
+    public event Action InventoryChanged;
 
-    // 장착 슬롯 3개
-    public SpiritCard[] EquippedCards { get; private set; }
-        = new SpiritCard[3];
+    public int TotalOwned =>
+        GetCount(ElementType.Fire) + GetCount(ElementType.Water) +
+        GetCount(ElementType.Wind) + GetCount(ElementType.Earth);
 
     private void Awake()
     {
@@ -47,86 +29,58 @@ public class SpiritRewardManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
-    // 임시 카드 획득
-    public void AddPendingCard(ElementType element, int grade = 0)
+    public static string GetName(ElementType element) => element switch
     {
-        SpiritCard card = new SpiritCard(element, grade);
-        pendingCards.Add(card);
+        ElementType.Fire => "불",
+        ElementType.Water => "물",
+        ElementType.Wind => "바람",
+        ElementType.Earth => "흙",
+        _ => ""
+    };
 
-        Debug.Log($"임시 카드 획득: {card}");
+    private static bool IsSpiritElement(ElementType element) =>
+        element is >= FirstElement and <= LastElement;
+
+    public int GetCount(ElementType element) => IsSpiritElement(element) ? owned[(int)element] : 0;
+
+    public void AddPendingSpirits(ElementType element, int count)
+    {
+        if (IsSpiritElement(element) && count > 0)
+            pending[(int)element] += count;
     }
 
-    // 결과창에서 카드 지급
-    public void ClaimPendingCardsToInventory()
+    public void GrantSpirits(ElementType element, int count)
     {
-        foreach (var card in pendingCards)
-        {
-            OwnedCards.Add(card);
-        }
+        if (!IsSpiritElement(element) || count <= 0) return;
 
-        Debug.Log($"카드 지급 완료! 총 보유: {OwnedCards.Count}장");
-
-        pendingCards.Clear();
+        owned[(int)element] += count;
+        InventoryChanged?.Invoke();
     }
 
-    // 중간 퇴장 시 임시 카드 폐기
-    public void DiscardPendingCards()
+    public bool TrySpendSpirits(ElementType element, int count)
     {
-        pendingCards.Clear();
-    }
+        if (count <= 0 || GetCount(element) < count) return false;
 
-    // 카드 장착
-    public bool EquipCard(int slotIndex, SpiritCard card)
-    {
-        if (slotIndex < 0 || slotIndex >= 3)
-            return false;
-
-        if (card == null || !OwnedCards.Contains(card))
-            return false;
-
-        // 이미 다른 슬롯에 장착된 카드인지 확인
-        if (IsEquipped(card))
-            return false;
-
-        // 해당 슬롯이 비어 있는지 확인
-        if (EquippedCards[slotIndex] != null)
-            return false;
-
-        EquippedCards[slotIndex] = card;
-
-        Debug.Log($"카드 장착 완료: 슬롯 {slotIndex + 1} / {card}");
-
+        owned[(int)element] -= count;
+        InventoryChanged?.Invoke();
         return true;
     }
 
-    // 카드 장착 해제
-    public bool UnequipCard(int slotIndex)
+    public void ClaimPendingSpirits()
     {
-        if (slotIndex < 0 || slotIndex >= 3)
-            return false;
-
-        if (EquippedCards[slotIndex] == null)
-            return false;
-
-        Debug.Log($"카드 장착 해제: {EquippedCards[slotIndex]}");
-
-        EquippedCards[slotIndex] = null;
-
-        return true;
-    }
-
-    // 특정 카드가 장착되어 있는지 확인
-    public bool IsEquipped(SpiritCard card)
-    {
-        if (card == null)
-            return false;
-
-        foreach (var equipped in EquippedCards)
+        bool changed = false;
+        for (int i = (int)FirstElement; i <= (int)LastElement; i++)
         {
-            if (equipped == card)
-                return true;
+            if (pending[i] == 0) continue;
+
+            owned[i] += pending[i];
+            pending[i] = 0;
+            changed = true;
         }
 
-        return false;
+        if (changed)
+            InventoryChanged?.Invoke();
     }
+
+    public void DiscardPendingSpirits() => Array.Clear(pending, 0, pending.Length);
 }

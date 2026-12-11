@@ -1,0 +1,1087 @@
+fileFormatVersion: 2
+guid: e5f37c6deba7a6c43b6a9d35e34daced
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -50752158450454150
+    second: Fireball_Casual_0
+  - first:
+      213: -3340061607536570254
+    second: Fireball_Casual_1
+  - first:
+      213: -4007177096972309626
+    second: Fireball_Casual_2
+  - first:
+      213: 2113399402589479192
+    second: Fireball_Casual_3
+  - first:
+      213: -2356744913812391719
+    second: Fireball_Casual_4
+  - first:
+      213: 4950944938773486475
+    second: Fireball_Casual_5
+  - first:
+      213: -6965497536240982371
+    second: Fireball_Casual_6
+  - first:
+      213: 5008921263176734384
+    second: Fireball_Casual_7
+  - first:
+      213: 1816811263720415041
+    second: Fireball_Casual_8
+  - first:
+      213: -6874823153305947933
+    second: Fireball_Casual_9
+  - first:
+      213: 6260767945768390001
+    second: Fireball_Casual_10
+  - first:
+      213: 2265495459363033225
+    second: Fireball_Casual_11
+  - first:
+      213: -7627453181128685504
+    second: Fireball_Casual_12
+  - first:
+      213: 1125992986225396526
+    second: Fireball_Casual_13
+  - first:
+      213: -2593996745496320785
+    second: Fireball_Casual_14
+  - first:
+      213: -76889631122290610
+    second: Fireball_Casual_15
+  - first:
+      213: 255307610663433287
+    second: Fireball_Casual_16
+  - first:
+      213: 2737841843345050006
+    second: Fireball_Casual_17
+  - first:
+      213: -1002714496982948294
+    second: Fireball_Casual_18
+  - first:
+      213: -3003647610770446680
+    second: Fireball_Casual_19
+  - first:
+      213: 4299378371684602999
+    second: Fireball_Casual_20
+  - first:
+      213: -5996765304467038171
+    second: Fireball_Casual_21
+  - first:
+      213: -1836410507286215098
+    second: Fireball_Casual_22
+  - first:
+      213: 2562768948062214318
+    second: Fireball_Casual_23
+  - first:
+      213: 6351239914501061902
+    second: Fireball_Casual_24
+  - first:
+      213: 1969576710843862072
+    second: Fireball_Casual_25
+  - first:
+      213: 850631071489129950
+    second: Fireball_Casual_26
+  - first:
+      213: 8901409567472368912
+    second: Fireball_Casual_27
+  - first:
+      213: 6054554541844863958
+    second: Fireball_Casual_28
+  - first:
+      213: 4925308700358802291
+    second: Fireball_Casual_29
+  - first:
+      213: 2320224381061613559
+    second: Fireball_Casual_30
+  - first:
+      213: -8461693909796621519
+    second: Fireball_Casual_31
+  - first:
+      213: -9127560406442997300
+    second: Fireball_Casual_32
+  - first:
+      213: -2582866923681346711
+    second: Fireball_Casual_33
+  - first:
+      213: 3746607768796570816
+    second: Fireball_Casual_34
+  - first:
+      213: 3478841982123070530
+    second: Fireball_Casual_35
+  - first:
+      213: -3822316930667052496
+    second: Fireball_Casual_36
+  - first:
+      213: 1627830840979421777
+    second: Fireball_Casual_37
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Fireball_Casual_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 896
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a71f9f74e21bb4ff0800000000000000
+      internalID: -50752158450454150
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_1
+      rect:
+        serializedVersion: 2
+        x: 272
+        y: 896
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 270dcd21aa7b5a1d0800000000000000
+      internalID: -3340061607536570254
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_2
+      rect:
+        serializedVersion: 2
+        x: 544
+        y: 896
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 68b62e649a5a368c0800000000000000
+      internalID: -4007177096972309626
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_3
+      rect:
+        serializedVersion: 2
+        x: 816
+        y: 896
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8116ed33f8d445d10800000000000000
+      internalID: 2113399402589479192
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_4
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 784
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9d8f00accf82b4fd0800000000000000
+      internalID: -2356744913812391719
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_5
+      rect:
+        serializedVersion: 2
+        x: 272
+        y: 784
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b8b9c1ac03a45b440800000000000000
+      internalID: 4950944938773486475
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_6
+      rect:
+        serializedVersion: 2
+        x: 544
+        y: 784
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d966f7445e4955f90800000000000000
+      internalID: -6965497536240982371
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_7
+      rect:
+        serializedVersion: 2
+        x: 816
+        y: 784
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0b6dc87b953438540800000000000000
+      internalID: 5008921263176734384
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_8
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 672
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 14fdbfde73c963910800000000000000
+      internalID: 1816811263720415041
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_9
+      rect:
+        serializedVersion: 2
+        x: 272
+        y: 672
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e0719534c8b790a0800000000000000
+      internalID: -6874823153305947933
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_10
+      rect:
+        serializedVersion: 2
+        x: 544
+        y: 672
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17d4da49647b2e650800000000000000
+      internalID: 6260767945768390001
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_11
+      rect:
+        serializedVersion: 2
+        x: 816
+        y: 672
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 980189ffd18a07f10800000000000000
+      internalID: 2265495459363033225
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_12
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 560
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 048c6e56eb7d52690800000000000000
+      internalID: -7627453181128685504
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_13
+      rect:
+        serializedVersion: 2
+        x: 272
+        y: 560
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e2bcb8bb7a450af00800000000000000
+      internalID: 1125992986225396526
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_14
+      rect:
+        serializedVersion: 2
+        x: 544
+        y: 560
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe42c2c14b5400cd0800000000000000
+      internalID: -2593996745496320785
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_15
+      rect:
+        serializedVersion: 2
+        x: 816
+        y: 560
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e488b02b945deeef0800000000000000
+      internalID: -76889631122290610
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_16
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 448
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7443c025be80b8300800000000000000
+      internalID: 255307610663433287
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_17
+      rect:
+        serializedVersion: 2
+        x: 272
+        y: 448
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 69948cb96a4cef520800000000000000
+      internalID: 2737841843345050006
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_18
+      rect:
+        serializedVersion: 2
+        x: 544
+        y: 448
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a3662344a74a512f0800000000000000
+      internalID: -1002714496982948294
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_19
+      rect:
+        serializedVersion: 2
+        x: 816
+        y: 448
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a6a3997966e056d0800000000000000
+      internalID: -3003647610770446680
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_20
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 336
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 774124799d57aab30800000000000000
+      internalID: 4299378371684602999
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_21
+      rect:
+        serializedVersion: 2
+        x: 272
+        y: 336
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 520ead15ab537cca0800000000000000
+      internalID: -5996765304467038171
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_22
+      rect:
+        serializedVersion: 2
+        x: 544
+        y: 336
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 64609639f52c386e0800000000000000
+      internalID: -1836410507286215098
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_23
+      rect:
+        serializedVersion: 2
+        x: 816
+        y: 336
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ea856a6b7c8c09320800000000000000
+      internalID: 2562768948062214318
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_24
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 224
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0d3e1b4d03242850800000000000000
+      internalID: 6351239914501061902
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_25
+      rect:
+        serializedVersion: 2
+        x: 272
+        y: 224
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 83c0bbf4597555b10800000000000000
+      internalID: 1969576710843862072
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_26
+      rect:
+        serializedVersion: 2
+        x: 544
+        y: 224
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eddf403e37c0ecb00800000000000000
+      internalID: 850631071489129950
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_27
+      rect:
+        serializedVersion: 2
+        x: 816
+        y: 224
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01d347507d8288b70800000000000000
+      internalID: 8901409567472368912
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_28
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 112
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6db14e30749160450800000000000000
+      internalID: 6054554541844863958
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_29
+      rect:
+        serializedVersion: 2
+        x: 272
+        y: 112
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37bf606ea263a5440800000000000000
+      internalID: 4925308700358802291
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_30
+      rect:
+        serializedVersion: 2
+        x: 544
+        y: 112
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f7c06018c7133020800000000000000
+      internalID: 2320224381061613559
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_31
+      rect:
+        serializedVersion: 2
+        x: 816
+        y: 112
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1337c749836029a80800000000000000
+      internalID: -8461693909796621519
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_32
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cc98b049b24645180800000000000000
+      internalID: -9127560406442997300
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_33
+      rect:
+        serializedVersion: 2
+        x: 272
+        y: 0
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 96b0edfa730d72cd0800000000000000
+      internalID: -2582866923681346711
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_34
+      rect:
+        serializedVersion: 2
+        x: 544
+        y: 0
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c4a6d35aef9ef330800000000000000
+      internalID: 3746607768796570816
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Fireball_Casual_35
+      rect:
+        serializedVersion: 2
+        x: 816
+        y: 0
+        width: 272
+        height: 112
+      alignment: 9
+      pivot: {x: 0.8, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 244592ed954574030800000000000000
+      internalID: 3478841982123070530
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: b2b37ce1fc501ac4ca7d8ff859ff709f
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":272.0,"y":112.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.800000011920929,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":9,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
+    nameFileIdTable:
+      Fireball_Casual_0: -50752158450454150
+      Fireball_Casual_1: -3340061607536570254
+      Fireball_Casual_10: 6260767945768390001
+      Fireball_Casual_11: 2265495459363033225
+      Fireball_Casual_12: -7627453181128685504
+      Fireball_Casual_13: 1125992986225396526
+      Fireball_Casual_14: -2593996745496320785
+      Fireball_Casual_15: -76889631122290610
+      Fireball_Casual_16: 255307610663433287
+      Fireball_Casual_17: 2737841843345050006
+      Fireball_Casual_18: -1002714496982948294
+      Fireball_Casual_19: -3003647610770446680
+      Fireball_Casual_2: -4007177096972309626
+      Fireball_Casual_20: 4299378371684602999
+      Fireball_Casual_21: -5996765304467038171
+      Fireball_Casual_22: -1836410507286215098
+      Fireball_Casual_23: 2562768948062214318
+      Fireball_Casual_24: 6351239914501061902
+      Fireball_Casual_25: 1969576710843862072
+      Fireball_Casual_26: 850631071489129950
+      Fireball_Casual_27: 8901409567472368912
+      Fireball_Casual_28: 6054554541844863958
+      Fireball_Casual_29: 4925308700358802291
+      Fireball_Casual_3: 2113399402589479192
+      Fireball_Casual_30: 2320224381061613559
+      Fireball_Casual_31: -8461693909796621519
+      Fireball_Casual_32: -9127560406442997300
+      Fireball_Casual_33: -2582866923681346711
+      Fireball_Casual_34: 3746607768796570816
+      Fireball_Casual_35: 3478841982123070530
+      Fireball_Casual_4: -2356744913812391719
+      Fireball_Casual_5: 4950944938773486475
+      Fireball_Casual_6: -6965497536240982371
+      Fireball_Casual_7: 5008921263176734384
+      Fireball_Casual_8: 1816811263720415041
+      Fireball_Casual_9: -6874823153305947933
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
