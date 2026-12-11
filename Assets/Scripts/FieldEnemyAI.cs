@@ -5,16 +5,20 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
 {
     [Header("추적 및 전투 스탯")]
     public float moveSpeed = 2.5f;
-    public float stopDistance = 1.2f;   // 이 거리 안으로 들어오면 멈춰서 공격
-    public float attackCooldown = 1.5f; // 공격 주기(초)
+    public float stopDistance = 1.2f;
+    public float attackCooldown = 1.5f;
     public int attackDamage = 10;
 
+    [Header("공격 시 넉백 설정")]
+    [SerializeField] private bool enableKnockback = false;
+    [SerializeField, Min(0f)] private float attackKnockbackForce = 5f;
+
     [Header("공격 전조 (플레이어가 피격 직전에 회피를 입력할 시간)")]
-    public float attackWindup = 0.35f;  // 보스는 인스펙터에서 더 길게/짧게 조정
+    public float attackWindup = 0.35f;
     public Color telegraphColor = new Color(1f, 0.85f, 0.2f);
 
     [Header("상태 효과")]
-    public bool statusImmune = false;   // 체크하면 넉백·둔화 무시 (보스용)
+    public bool statusImmune = false;
 
     [Header("8방향 외형 (남, 남서, 서, 북서, 북, 북동, 동, 남동)")]
     [SerializeField] private Sprite[] facingSprites;
@@ -52,9 +56,15 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
         rb = GetComponent<Rigidbody2D>();
         startPosition = transform.position;
         sr = GetComponentInChildren<SpriteRenderer>();
+
         visualAnimation = FieldEnemyAnimation.Create(gameObject.name, sr);
-        if (visualAnimation != null) sr = visualAnimation.Renderer;
-        if (sr != null) baseColor = sr.color;
+
+        if (visualAnimation != null)
+            sr = visualAnimation.Renderer;
+
+        if (sr != null)
+            baseColor = sr.color;
+
         UpdateFacing(Vector2.down);
     }
 
@@ -62,10 +72,12 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
     {
         // 활성화될 때마다 플레이어 찾기 및 공격 타이머 초기화
         GameObject playerObj = GameObject.FindWithTag("Player");
+
         if (playerObj != null)
         {
             playerTransform = playerObj.transform;
         }
+
         lastAttackTime = -attackCooldown;
 
         isWindingUp = false;
@@ -73,10 +85,11 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
         pursuing = false;
         knockbackTimer = 0f;
         slowTimer = 0f;
+
         SetTelegraph(false);
     }
 
-    // 새 판 시작 시 GameFlowManager가 호출: 위치와 공격·상태 타이머를 처음 상태로 되돌린다
+    // 새 판 시작 시 위치와 공격 및 상태 타이머 초기화
     public void ResetState()
     {
         lastAttackTime = -attackCooldown;
@@ -84,6 +97,7 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
         windupTimer = 0f;
         followThroughTimer = 0f;
         pursuing = false;
+
         UpdateFacing(Vector2.down);
         SetTelegraph(false);
 
@@ -101,17 +115,20 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
         isWindingUp = false;
         followThroughTimer = 0f;
         pursuing = false;
+
         SetTelegraph(false);
     }
 
     private void FixedUpdate()
     {
         pursuing = false;
-        // 1. 게임 플레이 중이 아니면 즉시 정지 (결과창 밀림 방지)
+
+        // 1. 게임 플레이 중이 아니면 즉시 정지
         if (GameFlowManager.Instance != null &&
-            GameFlowManager.Instance.currentState != GameFlowManager.FlowState.Playing)
+            GameFlowManager.Instance.currentState !=
+            GameFlowManager.FlowState.Playing)
         {
-            rb.linearVelocity = Vector2.zero; // 구버전 Unity는 rb.velocity = Vector2.zero;
+            rb.linearVelocity = Vector2.zero;
             return;
         }
 
@@ -121,9 +138,10 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
             return;
         }
 
-        if (slowTimer > 0f) slowTimer -= Time.fixedDeltaTime;
+        if (slowTimer > 0f)
+            slowTimer -= Time.fixedDeltaTime;
 
-        // 2. 넉백 중에는 추적·공격보다 넉백이 우선
+        // 2. 넉백 중에는 추적 및 공격보다 넉백 우선
         if (knockbackTimer > 0f)
         {
             rb.linearVelocity = knockbackVelocity;
@@ -131,21 +149,28 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
             return;
         }
 
-        // 3. 공격 전조 진행 중: 멈춰서 준비하다가 끝나면 타격
+        // 3. 공격 전조 진행
         if (isWindingUp)
         {
             rb.linearVelocity = Vector2.zero;
             windupTimer -= Time.fixedDeltaTime;
+
             if (windupTimer <= 0f)
             {
                 isWindingUp = false;
-                followThroughTimer = visualAnimation != null ? FieldEnemyAnimation.FollowThroughDuration : 0f;
+
+                followThroughTimer = visualAnimation != null
+                    ? FieldEnemyAnimation.FollowThroughDuration
+                    : 0f;
+
                 SetTelegraph(false);
                 HitPlayer();
             }
+
             return;
         }
 
+        // 공격 후 모션 진행
         if (followThroughTimer > 0f)
         {
             followThroughTimer -= Time.fixedDeltaTime;
@@ -154,101 +179,211 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
         }
 
         // 4. 플레이어와의 거리 및 방향 계산
-        Vector2 direction = (playerTransform.position - transform.position);
+        Vector2 direction =
+            playerTransform.position - transform.position;
+
         float distance = direction.magnitude;
+
         UpdateFacing(direction);
 
         if (distance > stopDistance)
         {
-            // 사거리 밖이면 플레이어를 향해 이동
+            // 사거리 밖이면 플레이어 추적
             Vector2 moveDir = direction.normalized;
+
             pursuing = true;
-            rb.linearVelocity = moveDir * moveSpeed * SlowMul;
+
+            rb.linearVelocity =
+                moveDir * moveSpeed * SlowMul;
         }
         else
         {
-            // 사거리 안에 들어오면 멈춰서 공격 준비
+            // 사거리 안이면 정지 후 공격 준비
             rb.linearVelocity = Vector2.zero;
+
             TryStartAttack(direction);
         }
     }
 
     private void UpdateFacing(Vector2 direction)
     {
-        if (sr == null || facingSprites == null || facingSprites.Length != 8 ||
+        if (sr == null ||
+            facingSprites == null ||
+            facingSprites.Length != 8 ||
             direction.sqrMagnitude < 0.001f)
+        {
             return;
+        }
 
-        float clockwiseAngle = Mathf.Atan2(-direction.x, -direction.y) * Mathf.Rad2Deg;
-        facingIndex = Mathf.RoundToInt(clockwiseAngle / 45f) & 7;
-        if (visualAnimation == null && facingSprites[facingIndex] != null)
+        float clockwiseAngle =
+            Mathf.Atan2(-direction.x, -direction.y) *
+            Mathf.Rad2Deg;
+
+        facingIndex =
+            Mathf.RoundToInt(clockwiseAngle / 45f) & 7;
+
+        if (visualAnimation == null &&
+            facingSprites[facingIndex] != null)
+        {
             sr.sprite = facingSprites[facingIndex];
+        }
     }
 
     private void LateUpdate()
     {
-        if (visualAnimation == null || facingSprites == null || facingSprites.Length != 8) return;
+        if (visualAnimation == null ||
+            facingSprites == null ||
+            facingSprites.Length != 8)
+        {
+            return;
+        }
 
-        bool playing = GameFlowManager.Instance == null ||
-            GameFlowManager.Instance.currentState == GameFlowManager.FlowState.Playing;
+        bool playing =
+            GameFlowManager.Instance == null ||
+            GameFlowManager.Instance.currentState ==
+            GameFlowManager.FlowState.Playing;
+
         int attackFrame = -1;
+
         if (playing && isWindingUp)
         {
-            int preparationFrames = arrowPrefab != null ? 3 : 2;
-            float progress = 1f - windupTimer / Mathf.Max(0.01f, attackWindup);
-            attackFrame = Mathf.Clamp((int)(progress * preparationFrames), 0, preparationFrames - 1);
+            int preparationFrames =
+                arrowPrefab != null ? 3 : 2;
+
+            float progress =
+                1f - windupTimer /
+                Mathf.Max(0.01f, attackWindup);
+
+            attackFrame = Mathf.Clamp(
+                (int)(progress * preparationFrames),
+                0,
+                preparationFrames - 1
+            );
         }
         else if (playing && followThroughTimer > 0f)
         {
-            attackFrame = arrowPrefab == null &&
-                followThroughTimer > FieldEnemyAnimation.FollowThroughDuration * 0.5f ? 2 : 3;
+            attackFrame =
+                arrowPrefab == null &&
+                followThroughTimer >
+                FieldEnemyAnimation.FollowThroughDuration * 0.5f
+                ? 2
+                : 3;
         }
 
         float speed = rb.linearVelocity.magnitude;
-        visualAnimation.UpdatePose(facingIndex, facingSprites[facingIndex], playing && pursuing && speed > 0.05f,
-            speed, attackFrame);
+
+        visualAnimation.UpdatePose(
+            facingIndex,
+            facingSprites[facingIndex],
+            playing && pursuing && speed > 0.05f,
+            speed,
+            attackFrame
+        );
     }
 
     private void TryStartAttack(Vector2 direction)
     {
-        if (Time.time - lastAttackTime < attackCooldown) return;
+        if (Time.time - lastAttackTime < attackCooldown)
+            return;
+
         lastAttackTime = Time.time;
-        attackDirection = direction.sqrMagnitude > 0.001f ? direction.normalized : Vector2.down;
+
+        attackDirection =
+            direction.sqrMagnitude > 0.001f
+            ? direction.normalized
+            : Vector2.down;
 
         isWindingUp = true;
         windupTimer = attackWindup;
+
         SetTelegraph(true);
     }
 
     private void HitPlayer()
     {
-        if (playerTransform == null) return;
+        if (playerTransform == null)
+            return;
 
-        // 전조 동안 플레이어가 멀리 벗어났다면 헛스윙
-        float distance = Vector2.Distance(playerTransform.position, transform.position);
-        if (distance > stopDistance * 1.3f) return;
+        // 전조 동안 플레이어가 사거리 밖으로 벗어나면 헛스윙
+        float distance = Vector2.Distance(
+            playerTransform.position,
+            transform.position
+        );
 
+        if (distance > stopDistance * 1.3f)
+            return;
+
+        // 기존 궁수 원거리 공격
         if (arrowPrefab != null)
         {
-            float angle = Mathf.Atan2(attackDirection.y, attackDirection.x) * Mathf.Rad2Deg;
-            Vector2 launchPosition = (Vector2)transform.position + attackDirection * 0.42f;
-            Projectile arrow = Instantiate(arrowPrefab, launchPosition, Quaternion.Euler(0f, 0f, angle));
-            arrow.InitEnemyArrow(gameObject, attackDamage, attackDirection * arrowSpeed, arrowSprite,
-                sr != null ? sr.sortingOrder + 1 : 1);
+            float angle = Mathf.Atan2(
+                attackDirection.y,
+                attackDirection.x
+            ) * Mathf.Rad2Deg;
+
+            Vector2 launchPosition =
+                (Vector2)transform.position +
+                attackDirection * 0.42f;
+
+            Projectile arrow = Instantiate(
+                arrowPrefab,
+                launchPosition,
+                Quaternion.Euler(0f, 0f, angle)
+            );
+
+            arrow.InitEnemyArrow(
+                gameObject,
+                attackDamage,
+                attackDirection * arrowSpeed,
+                arrowSprite,
+                sr != null ? sr.sortingOrder + 1 : 1
+            );
+
             return;
         }
 
-        if (playerTransform.TryGetComponent<PlayerController>(out var playerController))
+        // 근접 공격
+        if (playerTransform.TryGetComponent<PlayerController>(
+            out var playerController))
         {
+            // 기존 대미지 적용
             playerController.TakeDamage(attackDamage);
-            Debug.Log($"{gameObject.name}이(가) 플레이어에게 {attackDamage} 데미지 공격!");
+
+            // 추가: 플레이어에게 넉백 적용
+            if (enableKnockback && attackKnockbackForce > 0f)
+            {
+                Vector2 knockbackDirection =
+                    (Vector2)(
+                        playerTransform.position -
+                        transform.position
+                    );
+
+                // 같은 위치에 있을 경우 공격 방향 사용
+                if (knockbackDirection.sqrMagnitude < 0.001f)
+                {
+                    knockbackDirection = attackDirection;
+                }
+
+                playerController.ApplyKnockback(
+                    knockbackDirection.normalized,
+                    attackKnockbackForce,
+                    isRanged: false
+                );
+            }
+
+            Debug.Log(
+                $"{gameObject.name}이(가) 플레이어에게 " +
+                $"{attackDamage} 데미지 공격!"
+            );
         }
     }
 
-    // 불 속성: 넉백. 맞으면 진행 중이던 공격 전조도 취소된다.
+    // 몬스터가 플레이어에게 공격받아 넉백되는 기능
     public void ApplyKnockback(Vector2 direction, float force)
     {
-        if (statusImmune) return;
+        if (statusImmune)
+            return;
+
         knockbackVelocity = direction.normalized * force;
         knockbackTimer = KnockbackDuration;
         followThroughTimer = 0f;
@@ -260,16 +395,21 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
         }
     }
 
-    // 물 속성: 둔화
+    // 몬스터가 둔화 효과를 받는 기능
     public void ApplySlow(float multiplier, float duration)
     {
-        if (statusImmune) return;
+        if (statusImmune)
+            return;
+
         slowMultiplier = Mathf.Clamp(multiplier, 0.1f, 1f);
         slowTimer = duration;
     }
 
     private void SetTelegraph(bool on)
     {
-        if (sr != null) sr.color = on ? telegraphColor : baseColor;
+        if (sr != null)
+        {
+            sr.color = on ? telegraphColor : baseColor;
+        }
     }
 }

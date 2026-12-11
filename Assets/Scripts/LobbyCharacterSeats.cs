@@ -51,6 +51,20 @@ public sealed class LobbyCharacterSeats : MonoBehaviour
 
     [SerializeField, Range(-.5f, .5f)]
     private float characterOffsetY = 0f;
+    [Header("상대 팀 캐릭터 위치 보정")]
+    [SerializeField, Range(-.5f, .5f)]
+    private float enemyCharacterOffsetX = 0f;
+
+    [SerializeField, Range(-.5f, .5f)]
+    private float enemyCharacterOffsetY = 0f;
+
+    [Header("상대 검사 개별 위치 보정")]
+    [SerializeField, Range(-.5f, .5f)] private float enemySwordsmanOffsetX = 0f;
+    [SerializeField, Range(-.5f, .5f)] private float enemySwordsmanOffsetY = 0f;
+
+    [Header("상대 화염술사 개별 위치 보정")]
+    [SerializeField, Range(-.5f, .5f)] private float enemyFireCasterOffsetX = 0f;
+    [SerializeField, Range(-.5f, .5f)] private float enemyFireCasterOffsetY = 0f;
 
     [Header("팀별 발판 색상")]
     [SerializeField]
@@ -96,6 +110,10 @@ public sealed class LobbyCharacterSeats : MonoBehaviour
     private Sprite marker;
     private Texture2D markerTexture;
 
+    [Header("PvP 도플갱어")]
+    [SerializeField] private Material doppelgangerMaterial;
+    private int displayedBotCount = -1;
+
     private string localCharacter;
     private bool built;
 
@@ -107,12 +125,14 @@ public sealed class LobbyCharacterSeats : MonoBehaviour
     private void OnEnable()
     {
         RefreshLocal();
+        RefreshEnemies();
         RefreshLayout();
     }
 
     private void LateUpdate()
     {
         RefreshLocal();
+        RefreshEnemies();
         AnimateBreathing();
         RefreshEquipmentOrbit();
     }
@@ -189,6 +209,40 @@ public sealed class LobbyCharacterSeats : MonoBehaviour
         localCharacter = flow.selectedCharacter;
 
         Show(0, "나", localCharacter, null);
+    }
+
+    private void RefreshEnemies()
+    {
+        var flow = GameFlowManager.Instance;
+        if (!built || flow == null) return;
+
+        int count = flow.currentState == GameFlowManager.FlowState.Room &&
+                    flow.selectedMode == GameFlowManager.GameMode.PvPBot
+            ? Mathf.Clamp(flow.botCount, 1, GameFlowManager.MaxBotCount)
+            : 0;
+
+        if (count == displayedBotCount) return;
+        displayedBotCount = count;
+
+        for (int i = 0; i < 4; i++)
+        {
+            int seat = i + 4;
+            if (!string.IsNullOrEmpty(memberIds[seat])) continue;
+            if (i < count)
+            {
+                string character = i % 2 == 0
+                    ? GameFlowManager.SwordsmanName
+                    : GameFlowManager.FireCasterName;
+                Show(seat, "", character, null);
+                portraits[seat].material = doppelgangerMaterial;
+            }
+            else
+            {
+                portraits[seat].enabled = false;
+                portraits[seat].material = null;
+                captions[seat].text = "";
+            }
+        }
     }
 
     // 기존 참가자 등록 기능
@@ -283,6 +337,7 @@ public sealed class LobbyCharacterSeats : MonoBehaviour
 
         var image = portraits[seat];
 
+        image.material = null;
         image.sprite = selectedSprite;
 
         image.color = Color.white;
@@ -507,14 +562,27 @@ public sealed class LobbyCharacterSeats : MonoBehaviour
             // 캐릭터 크기 및 높이
             var figure = portraits[i].rectTransform;
 
+            // 상대 팀 전용 위치 보정
+            float offsetX = isAlly ? 0f : enemyCharacterOffsetX;
+            float offsetY = characterOffsetY +
+                (isAlly ? 0f : enemyCharacterOffsetY);
+
+            // 도플갱어 좌석 순서: 검사, 화염술사, 검사, 화염술사
+            if (!isAlly && string.IsNullOrEmpty(memberIds[i]))
+            {
+                bool isSwordsman = index % 2 == 0;
+                offsetX += isSwordsman ? enemySwordsmanOffsetX : enemyFireCasterOffsetX;
+                offsetY += isSwordsman ? enemySwordsmanOffsetY : enemyFireCasterOffsetY;
+            }
+
             SetRect(
                 figure,
                 new Vector2(
-                    .03f,
-                    .28f + characterOffsetY),
+                    .03f + offsetX,
+                    .28f + offsetY),
                 new Vector2(
-                    .97f,
-                    1.08f + characterOffsetY));
+                    .97f + offsetX,
+                    1.08f + offsetY));
 
             figure.localScale = new Vector3(
                 characterScale,

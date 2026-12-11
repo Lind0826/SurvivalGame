@@ -10,7 +10,8 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
         Skill,
         Dodge,
         MagicSkill,
-        Charging
+        Charging,
+        Guard
     }
 
     [Header("이동 및 달리기 가속")]
@@ -25,8 +26,15 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
     [SerializeField] private float dodgeInvulnTime = 0.18f;  // 입력 순간부터 적용되는 무적 시간
     [SerializeField] private float dodgeRestTime = 0f;       // 모션 종료 후 추가 대기 (원작은 0)
 
+    [Header("검사 일반 가드")]
+    [SerializeField, Min(0f)] private float guardDuration = 0.5f;
+    [SerializeField, Min(0f)] private float guardRecoveryTime = 0.15f;
+    [SerializeField, Range(0f, 1f)] private float guardDamageReduction = 0.5f;
+    [SerializeField, Min(0f)] private float guardCooldown = 0f;
+    private float guardActiveTimer;
+
     [Header("스태미나")]
-    [SerializeField] private float maxStamina = 100f;
+    [SerializeField] private float maxStamina = 200f;
     [SerializeField] private float staminaDrainRate = 28f;     // 달릴 때 초당 소모량
     [SerializeField] private float staminaRegenRate = 18f;     // 마나와 스태미나의 공통 초당 회복량
     [SerializeField] private float minStaminaToSprint = 15f;   // 소진 후 다시 달리기 시작할 최소 스태미나
@@ -45,16 +53,38 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
     private bool isSprinting;
 
     [Header("공격 및 원거리 공격")]
-    [SerializeField] private float attackCooldown = 0.35f;
     [SerializeField] private float attackRange = 1.2f;
-    [SerializeField] private float attackDamage = 20f;
     [SerializeField] private LayerMask targetLayer;
 
     [SerializeField] private Transform firePoint;
     [SerializeField] private GameObject projectilePrefab;
     [SerializeField] private GameObject fireballPrefab;
     [SerializeField] private float projectileSpeed = 14f;
-    [SerializeField] private float skillCooldown = 0.8f;     // 우클릭 원거리 공격 쿨타임
+    [Header("전투 디버그")]
+    [SerializeField] private bool showCombatDebug = true;
+    [SerializeField] private bool showDefenseDebug = true;
+    [SerializeField] private bool showRegenDebug = true;
+    [SerializeField] private bool showBootsDebug = true;
+    [SerializeField] private bool showMagicDebug = true;
+    private float magicDebugElapsed;
+    private float bootsDebugTime;
+    private float bootsDebugDrain;
+    private float bootsDebugAccelTime;
+    private float bootsDebugSpeedGain;
+    private float regenDebugTime;
+    private Vector3 regenDebugTotal;
+
+    [Header("검사 기본 공격 능력치")]
+    [SerializeField, Min(0f)] private float swordsmanMeleeDamage = 25f;
+    [SerializeField, Min(0.05f)] private float swordsmanMeleeInterval = 0.35f;
+    [SerializeField, Min(0f)] private float swordsmanRangedDamage = 12f;
+    [SerializeField, Min(0.05f)] private float swordsmanRangedInterval = 0.8f;
+
+    [Header("화염술사 기본 공격 능력치")]
+    [SerializeField, Min(0f)] private float mageMeleeDamage = 12f;
+    [SerializeField, Min(0.05f)] private float mageMeleeInterval = 0.6f;
+    [SerializeField, Min(0f)] private float mageRangedDamage = 25f;
+    [SerializeField, Min(0.05f)] private float mageRangedInterval = 0.45f;
 
     [Header("마법진 스킬 (장착한 마법진 속성에 따라 달라짐)")]
     [SerializeField] private KeyCode magicSkillKey = KeyCode.Q;
@@ -71,16 +101,28 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
 
     [Header("체력")]
     [SerializeField] private float maxHp = 100f;
-    // 장비 적용 전 기본 최대 체력
-    private float baseMaxHp;
+    // 펜던트의 HP 회복률이 적용되는 기본 초당 회복량
+    [SerializeField, Min(0f)] private float baseHpRegenRate = 0.5f;
 
     // 현재 장착 장비의 능력치 보너스
-    private EquipmentStatBonus equipmentBonus = new EquipmentStatBonus();
+    private EquipmentStatBonus weaponBonus;
+    private EquipmentStatBonus armorBonus;
+    private EquipmentType weaponType;
+    private EquipmentType armorType;
+    private float hitRecoveryTimer;
+    private bool UsesShield => armorType == EquipmentType.Shield;
+    private bool HasMeleeWeapon => weaponType is EquipmentType.Sword or EquipmentType.Axe;
+    private bool HasRangedWeapon => weaponType is EquipmentType.Staff or EquipmentType.Bow;
+    private EquipmentStatBonus MeleeBonus => HasMeleeWeapon ? weaponBonus : default;
+    private EquipmentStatBonus RangedBonus => HasRangedWeapon ? weaponBonus : default;
 
-    // 일반 원거리 공격의 기존 기본 데미지
-    private const float BaseRangedDamage = 25f;
+    private float BaseMeleeDamage => IsSwordsman ? swordsmanMeleeDamage : mageMeleeDamage;
+    private float BaseMeleeInterval => IsSwordsman ? swordsmanMeleeInterval : mageMeleeInterval;
+    private float BaseRangedDamage => IsSwordsman ? swordsmanRangedDamage : mageRangedDamage;
+    private float BaseRangedInterval => IsSwordsman ? swordsmanRangedInterval : mageRangedInterval;
 
     private const float KnockbackDuration = 0.2f;
+    private const float BaseHitKnockback = 5f;
 
     private Rigidbody2D rb;
     private PlayerState state = PlayerState.IdleMove;
@@ -92,8 +134,8 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
     private float attackTimer;
     private float skillTimer;
     private float magicTimer;
-    private float swordsmanAttackDuration;
-    private bool swordsmanReleasePending;
+    private float attackMotionDuration;
+    private bool attackReleasePending;
     private Sprite throwingDagger;
 
     private static bool IsSwordsman =>
@@ -127,10 +169,14 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
     // 무적 중에 공격이 닿아 실제로 피했을 때 (이펙트·효과음 연결용)
     public event System.Action OnDodgeSucceeded;
 
+    public bool IsGuarding => state == PlayerState.Guard && guardActiveTimer > 0f;
     public bool IsInvulnerable => state == PlayerState.Dodge && dodgeInvulnTimer > 0f;
     public bool IsIdleForVisual => rb != null && currentHp > 0f &&
         state == PlayerState.IdleMove && knockbackTimer <= 0f &&
         moveInput.sqrMagnitude < .01f && rb.linearVelocity.sqrMagnitude < .01f;
+
+    internal Vector2 SprintDirection => lastMoveDir;
+    internal bool IsSprintingForEffects => isSprinting && knockbackTimer <= 0f && currentHp > 0f;
 
     public bool IsSprintingForVisual => isSprinting && state == PlayerState.IdleMove &&
         knockbackTimer <= 0f && currentHp > 0f;
@@ -143,12 +189,24 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
     {
         throwing = state == PlayerState.Skill;
         frame = 0;
-        if (swordsmanAttackDuration <= 0f || currentHp <= 0f ||
+        if (!IsSwordsman || attackMotionDuration <= 0f || currentHp <= 0f ||
             (state != PlayerState.Attack && !throwing))
             return false;
 
-        float progress = 1f - stateTimer / swordsmanAttackDuration;
+        float progress = 1f - stateTimer / attackMotionDuration;
         frame = Mathf.Clamp((int)(progress * 4f), 0, 3);
+        return true;
+    }
+
+    public bool TryGetCasterAttack(out bool ranged, out float progress)
+    {
+        ranged = state == PlayerState.Skill;
+        progress = 0f;
+        if (IsSwordsman || attackMotionDuration <= 0f || currentHp <= 0f ||
+            (state != PlayerState.Attack && !ranged))
+            return false;
+
+        progress = Mathf.Clamp01(1f - stateTimer / attackMotionDuration);
         return true;
     }
 
@@ -159,10 +217,11 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
         startPosition = transform.position;
         ApplyCharacterData();
 
-        baseMaxHp = maxHp;
+
         RefreshEquipmentBonuses();
 
         currentHp = maxHp;
@@ -189,15 +248,20 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
 
         state = PlayerState.IdleMove;
         stateTimer = 0f;
-        swordsmanAttackDuration = 0f;
-        swordsmanReleasePending = false;
+        attackMotionDuration = 0f;
+        attackReleasePending = false;
         attackTimer = 0f;
         skillTimer = 0f;
         magicTimer = 0f;
         dodgeCooldownTimer = 0f;
         dodgeInvulnTimer = 0f;
+        guardActiveTimer = 0f;
+        regenDebugTime = 0f;
+        regenDebugTotal = Vector3.zero;
+        ResetBootsDebug();
 
         knockbackTimer = 0f;
+        hitRecoveryTimer = 0f;
         slowTimer = 0f;
         slowMultiplier = 1f;
 
@@ -227,72 +291,21 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
         waterSlowMultiplier = characterData.waterSlowMultiplier;
         waterSlowDuration = characterData.waterSlowDuration;
     }
-    // 장착 장비의 능력치 보너스 합산
-
     public void RefreshEquipmentBonuses()
     {
-        EquipmentStatBonus total = new EquipmentStatBonus();
-
-        EquipmentUpgradeManager manager = EquipmentUpgradeManager.Instance;
-
-        if (manager != null)
-        {
-            AddEquipmentBonus(total, manager.GetEquipmentBonus(manager.weapon));
-            AddEquipmentBonus(total, manager.GetEquipmentBonus(manager.armor));
-            AddEquipmentBonus(total, manager.GetMagicCircleBonus(manager.magicCircle));
-        }
-
-        equipmentBonus = total;
-
-        // 장비 변경 전 최대 체력 저장
-        float previousMaxHp = maxHp;
-
-        // 장비의 최대 체력 보너스 반영
-        maxHp = baseMaxHp + equipmentBonus.maxHpBonus;
-
-        // 최대 체력이 감소했다면 현재 체력도 새로운 최대 체력 이하로 보정
-        if (maxHp < previousMaxHp)
-        {
-            currentHp = Mathf.Min(currentHp, maxHp);
-        }
-    }
-
-
-    // 능력치 보너스 합산
-    private void AddEquipmentBonus(EquipmentStatBonus total, EquipmentStatBonus bonus)
-    {
-        if (bonus == null) return;
-
-        total.meleeDamage += bonus.meleeDamage;
-        total.meleeCooldownReduction += bonus.meleeCooldownReduction;
-        total.meleeKnockback += bonus.meleeKnockback;
-
-        total.rangedDamage += bonus.rangedDamage;
-        total.rangedCooldownReduction += bonus.rangedCooldownReduction;
-
-        total.magicDamage += bonus.magicDamage;
-        total.magicProjectileSpeed += bonus.magicProjectileSpeed;
-
-        total.damageReduction += bonus.damageReduction;
-        total.maxHpBonus += bonus.maxHpBonus;
-        total.hpRegenPerSecond += bonus.hpRegenPerSecond;
-
-        total.walkSpeedBonus += bonus.walkSpeedBonus;
-        total.maxSprintSpeedBonus += bonus.maxSprintSpeedBonus;
+        var manager = EquipmentUpgradeManager.Instance;
+        var weapon = manager != null ? manager.weapon : null;
+        var armor = manager != null ? manager.armor : null;
+        weaponType = weapon?.equipmentType ?? EquipmentType.None;
+        armorType = armor?.equipmentType ?? EquipmentType.None;
+        weaponBonus = weapon == null ? default :
+            EquipmentUpgradeManager.GetEquipmentBonus(weaponType, weapon.element, weapon.enhanceLevel);
+        armorBonus = armor == null ? default :
+            EquipmentUpgradeManager.GetEquipmentBonus(armorType, armor.element, armor.enhanceLevel);
     }
 
     private void Update()
     {
-        RefreshEquipmentBonuses();
-
-        // 펜던트의 체력 자동 회복
-        if (currentHp > 0f && equipmentBonus.hpRegenPerSecond > 0f)
-        {
-            currentHp = Mathf.Min(
-                maxHp,
-                currentHp + equipmentBonus.hpRegenPerSecond * Time.deltaTime
-            );
-        }
         if (GameFlowManager.Instance != null && GameFlowManager.Instance.currentState != GameFlowManager.FlowState.Playing)
         {
             currentMoveSpeed = 0f;
@@ -300,9 +313,14 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
             return;
         }
 
+        if (currentHp > 0f && baseHpRegenRate > 0f)
+            currentHp = TrackRegen(currentHp, Mathf.Min(maxHp, currentHp + baseHpRegenRate * (1f + armorBonus.hpRegen) * Time.deltaTime), 0);
+
+        if (hitRecoveryTimer > 0f) hitRecoveryTimer -= Time.deltaTime;
+
         if (state is PlayerState.IdleMove or PlayerState.Dodge)
         {
-            currentMana = Mathf.Min(maxMana, currentMana + staminaRegenRate * Time.deltaTime);
+            currentMana = TrackRegen(currentMana, Mathf.Min(maxMana, currentMana + staminaRegenRate * (1f + armorBonus.mpRegen) * Time.deltaTime), 1);
         }
 
         if (attackTimer > 0f) attackTimer -= Time.deltaTime;
@@ -310,6 +328,7 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
         if (magicTimer > 0f) magicTimer -= Time.deltaTime;
         if (dodgeCooldownTimer > 0f) dodgeCooldownTimer -= Time.deltaTime;
         if (dodgeInvulnTimer > 0f) dodgeInvulnTimer -= Time.deltaTime;
+        if (guardActiveTimer > 0f) guardActiveTimer = Mathf.Max(0f, guardActiveTimer - Time.deltaTime);
         if (slowTimer > 0f) slowTimer -= Time.deltaTime;
 
         // 마법진 시전 중
@@ -323,17 +342,20 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
         if (state is PlayerState.Attack or PlayerState.Skill)
         {
             stateTimer -= Time.deltaTime;
-            if (swordsmanReleasePending && stateTimer <= swordsmanAttackDuration * 0.5f)
+            if (attackReleasePending && stateTimer <= attackMotionDuration * 0.5f)
             {
-                swordsmanReleasePending = false;
+                attackReleasePending = false;
                 if (currentHp > 0f && knockbackTimer <= 0f)
                 {
                     if (state == PlayerState.Attack)
                     {
-                        var weapon = EquipmentCardManager.Instance?.EquippedCards[(int)EquipmentSlotType.Weapon];
-                        Vector2 origin = (Vector2)transform.position + Vector2.up * 0.08f;
-                        SwordSweepTrail.Show(origin, lastMoveDir, weapon?.element ?? ElementType.None,
-                            GetComponentInChildren<SpriteRenderer>());
+                        if (IsSwordsman)
+                        {
+                            var weapon = EquipmentCardManager.Instance?.EquippedCards[(int)EquipmentSlotType.Weapon];
+                            Vector2 origin = (Vector2)transform.position + Vector2.up * 0.08f;
+                            SwordSweepTrail.Show(transform, origin, lastMoveDir, weapon?.element ?? ElementType.None,
+                                GetComponentInChildren<SpriteRenderer>());
+                        }
                         ResolveMeleeAttack();
                     }
                     else if (state == PlayerState.Skill)
@@ -346,7 +368,7 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
             if (stateTimer <= 0f)
             {
                 state = PlayerState.IdleMove;
-                swordsmanAttackDuration = 0f;
+                attackMotionDuration = 0f;
             }
         }
 
@@ -383,22 +405,26 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
 
             if (isSprinting)
             {
+                float bpBeforeSprint = currentStamina;
                 // 달리기 중 스태미나 소모 및 속도 가속
-                currentStamina = Mathf.Max(0f, currentStamina - staminaDrainRate * Time.deltaTime);
+                currentStamina = Mathf.Max(0f, currentStamina - staminaDrainRate * (1f + armorBonus.bpCost) * Time.deltaTime);
 
-                float currentWalkSpeed = walkSpeed + equipmentBonus.walkSpeedBonus;
-                float currentMaxSprintSpeed = maxSprintSpeed + equipmentBonus.maxSprintSpeedBonus;
+                float currentWalkSpeed = walkSpeed;
+                float currentMaxSprintSpeed = maxSprintSpeed * (1f + armorBonus.maxSpeed);
 
                 if (currentMoveSpeed < currentWalkSpeed)
                 {
                     currentMoveSpeed = currentWalkSpeed;
                 }
 
+                float speedBeforeAcceleration = currentMoveSpeed;
                 currentMoveSpeed = Mathf.MoveTowards(
                     currentMoveSpeed,
                     currentMaxSprintSpeed,
-                    sprintAcceleration * Time.deltaTime
+                    sprintAcceleration * (1f + armorBonus.acceleration) * Time.deltaTime
                 );
+
+                TrackBootsSprint(bpBeforeSprint, speedBeforeAcceleration, currentMaxSprintSpeed);
 
                 if (currentStamina <= 0f)
                 {
@@ -409,10 +435,10 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
             else
             {
                 // 걷거나 정지한 동안, 소진 여부와 관계없이 회복
-                currentStamina = Mathf.Min(maxStamina, currentStamina + staminaRegenRate * Time.deltaTime);
+                currentStamina = TrackRegen(currentStamina, Mathf.Min(maxStamina, currentStamina + staminaRegenRate * (1f + armorBonus.bpRegen) * Time.deltaTime), 2);
 
                 // 걷기 상태 감속 또는 정지 감속
-                float currentWalkSpeed = walkSpeed + equipmentBonus.walkSpeedBonus;
+                float currentWalkSpeed = walkSpeed;
 
                 if (hasMoveInput)
                 {
@@ -431,8 +457,10 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
 
             if (Input.GetKeyDown(KeyCode.Space) && dodgeCooldownTimer <= 0f)
             {
-                StartDodge();
+                if (IsSwordsman) StartGuard();
+                else StartDodge();
             }
+            else if (hitRecoveryTimer > 0f) return;
             else if (Input.GetKeyDown(magicSkillKey) && magicTimer <= 0f)
             {
                 StartMagicSkill();
@@ -454,11 +482,81 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
             if (stateTimer <= 0f)
             {
                 state = PlayerState.IdleMove;
-                swordsmanAttackDuration = 0f;
+                attackMotionDuration = 0f;
             }
         }
     }
 
+
+    // 실제 회복량만 기록 (피격, 소모, 최대치 제한과 구분)
+    private float TrackRegen(float before, float after, int resource)
+    {
+        if (showRegenDebug && armorType == EquipmentType.Pendant)
+            regenDebugTotal[resource] += after - before;
+        return after;
+    }
+
+    private void ResetBootsDebug()
+    {
+        bootsDebugTime = 0f;
+        bootsDebugDrain = 0f;
+        bootsDebugAccelTime = 0f;
+        bootsDebugSpeedGain = 0f;
+    }
+
+    // 실제 BP 감소량과 가속 구간의 속도 변화량만 측정한다.
+    private void TrackBootsSprint(float bpBefore, float speedBefore, float targetSpeed)
+    {
+        if (!showBootsDebug || armorType != EquipmentType.Boots || currentHp <= 0f ||
+            knockbackTimer > 0f || slowTimer > 0f || Time.deltaTime <= 0f)
+        {
+            ResetBootsDebug();
+            return;
+        }
+        bootsDebugTime += Time.deltaTime;
+        bootsDebugDrain += bpBefore - currentStamina;
+        // 최대 속도에 도달하는 마지막 프레임은 가속도 평균에서 제외한다.
+        if (currentMoveSpeed > speedBefore && currentMoveSpeed < targetSpeed)
+        {
+            bootsDebugAccelTime += Time.deltaTime;
+            bootsDebugSpeedGain += currentMoveSpeed - speedBefore;
+        }
+        if (bootsDebugTime < 1f) return;
+        string measuredAccel = bootsDebugAccelTime > 0f
+            ? (bootsDebugSpeedGain / bootsDebugAccelTime).ToString("F4") : "가속 구간 없음";
+        Debug.Log($"[신발 - 달리기]\n측정 시간: {bootsDebugTime:F4}초\n" +
+            $"최대 속도 증감률: {armorBonus.maxSpeed:P0} / 목표 최대 속도: {targetSpeed:F4}\n" +
+            $"현재 이동 속도: {currentMoveSpeed:F4} / Rigidbody 속도: {rb.linearVelocity.magnitude:F4}\n" +
+            $"가속도 증감률: {armorBonus.acceleration:P0} / 이론 가속도: {sprintAcceleration * (1f + armorBonus.acceleration):F4} / 실제 가속도: {measuredAccel}\n" +
+            $"BP 소모 증감률: {armorBonus.bpCost:P0} / 이론 초당: {staminaDrainRate * (1f + armorBonus.bpCost):F4} / 실제 초당: {bootsDebugDrain / bootsDebugTime:F4}\n" +
+            $"현재 BP: {currentStamina:F2}/{maxStamina}");
+        ResetBootsDebug();
+    }
+
+    private void LateUpdate()
+    {
+        if (!isSprinting || !showBootsDebug || armorType != EquipmentType.Boots ||
+            state == PlayerState.Charging || currentHp <= 0f ||
+            (GameFlowManager.Instance != null && GameFlowManager.Instance.currentState != GameFlowManager.FlowState.Playing))
+            ResetBootsDebug();
+        if (!showRegenDebug || armorType != EquipmentType.Pendant || currentHp <= 0f ||
+            (GameFlowManager.Instance != null && GameFlowManager.Instance.currentState != GameFlowManager.FlowState.Playing))
+        {
+            regenDebugTime = 0f;
+            regenDebugTotal = Vector3.zero;
+            return;
+        }
+        regenDebugTime += Time.deltaTime;
+        if (regenDebugTime < 1f) return;
+        Vector3 rate = regenDebugTotal / regenDebugTime;
+        Debug.Log($"[펜던트 - 회복]\n측정 시간: {regenDebugTime:F4}초\n" +
+            $"HP 증가율: {armorBonus.hpRegen:P0} / 이론 초당: {baseHpRegenRate * (1f + armorBonus.hpRegen):F4} / 실제 초당: {rate.x:F4}\n" +
+            $"MP 증가율: {armorBonus.mpRegen:P0} / 이론 초당: {staminaRegenRate * (1f + armorBonus.mpRegen):F4} / 실제 초당: {rate.y:F4}\n" +
+            $"BP 증가율: {armorBonus.bpRegen:P0} / 이론 초당: {staminaRegenRate * (1f + armorBonus.bpRegen):F4} / 실제 초당: {rate.z:F4}\n" +
+            $"현재 HP: {currentHp:F2}/{maxHp} / MP: {currentMana:F2}/{maxMana} / BP: {currentStamina:F2}/{maxStamina}");
+        regenDebugTime = 0f;
+        regenDebugTotal = Vector3.zero;
+    }
 
     private void FixedUpdate()
     {
@@ -526,54 +624,67 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
 
     private void StartAttack()
     {
-        if (!TrySpendMana(attackManaCost)) return;
+        if (!TrySpendMana(attackManaCost * (1f + MeleeBonus.manaCost))) return;
 
         state = PlayerState.Attack;
-        attackTimer = Mathf.Max(0.05f, attackCooldown - equipmentBonus.meleeCooldownReduction);
-        if (IsSwordsman)
-        {
-            stateTimer = swordsmanAttackDuration = 0.32f;
-            swordsmanReleasePending = true;
-        }
-        else
-        {
-            stateTimer = 0.18f;
-            ResolveMeleeAttack();
-        }
+        attackTimer = Mathf.Max(0.05f, BaseMeleeInterval * (1f + MeleeBonus.attackTime));
+        stateTimer = attackMotionDuration = attackTimer * 0.9f;
+        attackReleasePending = true;
+        if (showCombatDebug) LogCombatStats(false, attackTimer);
+    }
+
+    // 공격 시작 시 계산된 능력치를 출력한다. 실제 전투 수치는 변경하지 않는다.
+    private void LogCombatStats(bool ranged, float interval)
+    {
+        var bonus = ranged ? RangedBonus : MeleeBonus;
+        float baseDamage = ranged ? BaseRangedDamage : BaseMeleeDamage;
+        float baseInterval = ranged ? BaseRangedInterval : BaseMeleeInterval;
+        bool hasWeapon = ranged ? HasRangedWeapon : HasMeleeWeapon;
+        string character = IsSwordsman ? "검사" : "화염술사";
+        string attack = ranged ? "원거리 공격" : "근접 공격";
+        string projectileInfo = ranged
+            ? $"\n투사체 속도: {projectileSpeed * (1f + bonus.projectileSpeed):0.#####}"
+            : "";
+
+        Debug.Log($"[{character} - {attack}]" +
+            $"\n장착 무기: {weaponType} / 보너스 적용: {hasWeapon}" +
+            $"\n기본 대미지: {baseDamage:0.#####}" +
+            $"\n최종 대미지: {baseDamage * (1f + bonus.attackDamage):0.#####}" +
+            $"\n기본 공격 간격: {baseInterval:0.#####}초" +
+            $"\n최종 공격 간격: {interval:0.#####}초" +
+            $"\n최종 공격 모션: {attackMotionDuration:0.#####}초" +
+            $"\nMP 소모량: {attackManaCost * (1f + bonus.manaCost):0.#####}" +
+            $"\n무기 넉백 설정값: {(hasWeapon ? BaseHitKnockback * (1f + bonus.attackKnockback) : 0f):0.#####}" +
+            projectileInfo);
     }
 
     private void ResolveMeleeAttack()
     {
         // 기본 공격력 + 장비의 근접 공격력 보너스
-        float finalDamage = attackDamage + equipmentBonus.meleeDamage;
+        float finalDamage = BaseMeleeDamage * (1f + MeleeBonus.attackDamage);
 
         Vector2 hitCenter = (Vector2)transform.position + lastMoveDir * 0.9f;
         Collider2D[] hits = Physics2D.OverlapCircleAll(hitCenter, attackRange, targetLayer);
 
         foreach (var hit in hits)
         {
+            Vector2 contact = hit.ClosestPoint(transform.position);
             if (hit.TryGetComponent<PlayerController>(out var other) && other != this)
             {
+                if (IsSwordsman && !other.IsInvulnerable) SwordSweepTrail.ShowImpact(contact, hit.GetComponentInChildren<SpriteRenderer>());
                 other.TakeDamage(finalDamage);
+                ApplyWeaponKnockback(other, hit.transform.position, MeleeBonus.attackKnockback);
             }
             else if (hit.TryGetComponent<EnemyBotController>(out var bot))
             {
+                if (IsSwordsman) SwordSweepTrail.ShowImpact(contact, hit.GetComponentInChildren<SpriteRenderer>());
                 bot.TakeDamage(finalDamage);
 
-                // 도끼의 넉백 보너스 적용
-                if (equipmentBonus.meleeKnockback > 0f)
-                {
-                    Vector2 knockbackDirection =
-                        ((Vector2)bot.transform.position - (Vector2)transform.position).normalized;
-
-                    bot.ApplyKnockback(
-                        knockbackDirection,
-                        5f + equipmentBonus.meleeKnockback
-                    );
-                }
+                ApplyWeaponKnockback(bot, hit.transform.position, MeleeBonus.attackKnockback);
             }
             else if (hit.TryGetComponent<FieldDropObject>(out var dropObj))
             {
+                if (IsSwordsman) SwordSweepTrail.ShowImpact(contact, hit.GetComponentInChildren<SpriteRenderer>());
                 dropObj.TakeDamage(finalDamage);
             }
         }
@@ -581,32 +692,27 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
         Debug.Log($"기본 공격 발동 - 최종 피해량: {finalDamage}");
     }
 
+    private void ApplyWeaponKnockback(IStatusReceivable target, Vector2 position, float bonus)
+    {
+        if (HasMeleeWeapon)
+            target.ApplyKnockback((position - (Vector2)transform.position).normalized, BaseHitKnockback * (1f + bonus));
+    }
+
     // 우클릭: 원거리 공격
 
     private void StartSkill()
     {
         GameObject selectedPrefab = IsSwordsman ? projectilePrefab : fireballPrefab;
-        if (selectedPrefab == null || firePoint == null || !TrySpendMana(attackManaCost))
+        if (selectedPrefab == null || firePoint == null || !TrySpendMana(attackManaCost * (1f + RangedBonus.manaCost)))
             return;
 
         state = PlayerState.Skill;
 
-        // 활의 발사 속도 보너스 적용
-        skillTimer = Mathf.Max(
-            0.05f,
-            skillCooldown - equipmentBonus.rangedCooldownReduction
-        );
-
-        if (IsSwordsman)
-        {
-            stateTimer = swordsmanAttackDuration = 0.34f;
-            swordsmanReleasePending = true;
-        }
-        else
-        {
-            stateTimer = 0.25f;
-            ReleaseRangedAttack(null);
-        }
+        // 원거리 무기의 공격 시간 보너스 적용
+        skillTimer = Mathf.Max(0.05f, BaseRangedInterval * (1f + RangedBonus.attackTime));
+        stateTimer = attackMotionDuration = skillTimer * 0.9f;
+        attackReleasePending = true;
+        if (showCombatDebug) LogCombatStats(true, skillTimer);
     }
 
     private void ReleaseRangedAttack(Sprite dagger)
@@ -616,7 +722,7 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
         if (firePoint == null || selectedPrefab == null) return;
 
         // 기본 원거리 공격력 + 활 보너스
-        float finalRangedDamage = BaseRangedDamage + equipmentBonus.rangedDamage;
+        float finalRangedDamage = BaseRangedDamage * (1f + RangedBonus.attackDamage);
 
         Vector2 direction = lastMoveDir.normalized;
         Quaternion rotation = isSwordsman ? Quaternion.identity :
@@ -625,13 +731,18 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
 
         if (proj.TryGetComponent<Projectile>(out var pScript))
         {
-            pScript.Init(gameObject, finalRangedDamage);
+            pScript.Init(gameObject, finalRangedDamage, HasRangedWeapon ? BaseHitKnockback * (1f + RangedBonus.attackKnockback) : 0f);
             if (isSwordsman && dagger != null)
                 pScript.UseSpinningDagger(dagger);
+            else if (!isSwordsman)
+            {
+                var caster = GetComponentInChildren<Lind.CapeHero.CapeHeroFacing>();
+                pScript.UseCasterFireball(caster != null ? caster.ThrowReleasePoint(direction) : firePoint.position);
+            }
         }
 
         if (proj.TryGetComponent<Rigidbody2D>(out var projRb))
-            projRb.linearVelocity = direction * projectileSpeed;
+            projRb.linearVelocity = direction * projectileSpeed * (1f + RangedBonus.projectileSpeed);
 
         Destroy(proj, 2f);
 
@@ -658,22 +769,23 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
             return;
         }
 
-        if (currentMana < magicCircleManaCost ||
+        if (currentMana < magicCircleManaCost * (1f + card.GetBonus().manaCost) ||
             (card.magicAttackType == MagicAttackType.Projectile &&
              (projectilePrefab == null || firePoint == null)))
             return;
 
         chargingMagicCard = card;
 
-        totalChargeTime = Mathf.Max(0.01f, card.chargeTime);
+        totalChargeTime = Mathf.Max(0.01f, card.chargeTime * (1f + card.GetBonus().attackTime));
         chargeTimer = totalChargeTime;
+        magicDebugElapsed = 0f;
 
         // 공격 방향 고정
         chargeDirection = lastMoveDir.normalized;
 
         // 달리기 중에는 기존 이동 관성 유지
         chargeVelocity = isSprinting ||
-            currentMoveSpeed > walkSpeed + equipmentBonus.walkSpeedBonus
+            currentMoveSpeed > walkSpeed
             ? rb.linearVelocity
             : Vector2.zero;
 
@@ -697,6 +809,7 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
             return;
         }
 
+        magicDebugElapsed += Time.deltaTime;
         chargeTimer -= Time.deltaTime;
 
         if (chargeTimer <= 0f)
@@ -727,11 +840,12 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
     private void ReleaseMagicSkill()
     {
         EquipmentCard card = chargingMagicCard;
+        float manaBefore = currentMana;
 
         if (card == null ||
             (card.magicAttackType == MagicAttackType.Projectile &&
              (projectilePrefab == null || firePoint == null)) ||
-            !TrySpendMana(magicCircleManaCost))
+            !TrySpendMana(magicCircleManaCost * (1f + card.GetBonus().manaCost)))
         {
             CancelMagicCharge();
             return;
@@ -745,6 +859,16 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
         stateTimer = 0.3f;
 
         magicTimer = card.magicCooldown;
+        if (showMagicDebug)
+        {
+            var bonus = card.GetBonus();
+            Debug.Log($"[마법진 - 발동]\n카드: {card.itemName} / {card.element} / Lv.{card.enhanceLevel} / {card.magicAttackType}\n" +
+                $"시전 시간 증감률: {bonus.attackTime:P0} / 기본: {card.chargeTime:F4} / 목표: {totalChargeTime:F4} / 실제: {magicDebugElapsed:F4}초\n" +
+                $"공격력 증감률: {bonus.attackDamage:P0} / 기본: {card.baseDamage:F4} / 최종: {card.GetMagicDamage():F4}\n" +
+                $"넉백 증감률: {bonus.attackKnockback:P0} / 최종 강도: {BaseHitKnockback * (1f + bonus.attackKnockback):F4}\n" +
+                $"MP 소모 증감률: {bonus.manaCost:P0} / 목표: {magicCircleManaCost * (1f + bonus.manaCost):F4} / 실제: {manaBefore - currentMana:F4}\n" +
+                $"재사용 대기 설정: {magicTimer:F4}초");
+        }
 
         if (card.magicAttackType == MagicAttackType.Projectile)
         {
@@ -805,14 +929,17 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
         {
             pScript.Init(
                 gameObject,
-                card.GetMagicDamage()
+                card.GetMagicDamage(),
+                BaseHitKnockback * (1f + card.GetBonus().attackKnockback)
             );
         }
 
         if (proj.TryGetComponent<Rigidbody2D>(out var projRb))
         {
             projRb.linearVelocity =
-                chargeDirection * card.projectileSpeed;
+                chargeDirection * card.projectileSpeed * (1f + card.GetBonus().projectileSpeed);
+            if (showMagicDebug)
+                Debug.Log($"[마법진 - 투사체]\n속도 증감률: {card.GetBonus().projectileSpeed:P0} / 목표: {card.projectileSpeed * (1f + card.GetBonus().projectileSpeed):F4} / Rigidbody 초기 속도: {projRb.linearVelocity.magnitude:F4}\n크기 배율: {card.GetProjectileSize():F4}");
         }
 
         Destroy(proj, 2f);
@@ -822,7 +949,9 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
     private void ExecuteMagicArea(EquipmentCard card)
     {
         float radius = card.GetAreaRadius();
+        if (showMagicDebug) Debug.Log($"[마법진 - 범위] 반경: {radius:F4}");
         float damage = card.GetMagicDamage();
+        float force = BaseHitKnockback * (1f + card.GetBonus().attackKnockback);
 
         Collider2D[] hits = Physics2D.OverlapCircleAll(
             transform.position,
@@ -842,7 +971,8 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
             {
                 if (other != this && damagedTargets.Add(other))
                 {
-                    other.TakeDamage(damage);
+                    other.TakeDamage(damage, isRanged: true);
+                    other.ApplyKnockback((other.transform.position - transform.position).normalized, force, isRanged: true);
                 }
 
                 continue;
@@ -856,6 +986,7 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
                 if (damagedTargets.Add(bot))
                 {
                     bot.TakeDamage(damage);
+                    bot.ApplyKnockback((bot.transform.position - transform.position).normalized, force);
                 }
 
                 continue;
@@ -877,23 +1008,43 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
     }
 
 
-    // Space: 타이밍 회피. 입력하는 순간 후퇴 + 짧은 무적이 시작된다.
+    // Space: 검사는 일반 가드, 마법사는 무적 회피.
     // 회피 상태(모션)가 끝날 때까지는 IdleMove로 돌아오지 못하므로 재발동이 불가능하다.
     private void StartDodge()
     {
         state = PlayerState.Dodge;
-        stateTimer = dodgeMotionTime;
-        dodgeInvulnTimer = Mathf.Min(dodgeInvulnTime, dodgeMotionTime);
-        dodgeCooldownTimer = dodgeRestTime;
+        stateTimer = Mathf.Max(0f, dodgeMotionTime);
+        dodgeInvulnTimer = Mathf.Clamp(dodgeInvulnTime, 0f, stateTimer);
+        dodgeCooldownTimer = stateTimer + Mathf.Max(0f, dodgeRestTime);
+        guardActiveTimer = 0f;
         dodgeDir = -lastMoveDir;
-        Debug.Log("회피 발동");
+        if (showDefenseDebug)
+            Debug.Log($"[방어구 - 회피]\n장착 방어구: {armorType}\n회피 모션: {stateTimer:F4}초\n무적 시간: {dodgeInvulnTimer:F4}초\n재사용 대기: {dodgeCooldownTimer:F4}초");
     }
 
+    private void StartGuard()
+    {
+        state = PlayerState.Guard;
+        var bonus = UsesShield ? armorBonus : default;
+        guardActiveTimer = Mathf.Max(0f, guardDuration * (1f + bonus.defenseTime));
+        float recovery = Mathf.Max(0f, guardRecoveryTime * (1f + bonus.defenseRecovery));
+        stateTimer = guardActiveTimer + recovery;
+        dodgeCooldownTimer = stateTimer + guardCooldown;
+        dodgeInvulnTimer = 0f;
+        currentMoveSpeed = 0f;
+        moveInput = Vector2.zero;
+        isSprinting = false;
+        if (showDefenseDebug)
+            Debug.Log($"[방어구 - 가드]\n장착 방어구: {armorType}\n가드 활성 시간: {guardActiveTimer:F4}초\n가드 후 경직: {recovery:F4}초\n전체 가드 동작: {stateTimer:F4}초\n재사용 대기: {dodgeCooldownTimer:F4}초");
+    }
 
-    public void TakeDamage(float amount)
+    public void TakeDamage(float amount) => TakeDamage(amount, isRanged: false);
+
+    public void TakeDamage(float amount, bool isRanged)
     {
         if (currentHp <= 0f) return;
 
+        bool shieldGuard = isRanged && UsesShield && IsGuarding;
         if (IsInvulnerable)
         {
             Debug.Log("회피 성공!");
@@ -901,16 +1052,18 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
             return;
         }
 
-        // 갑옷과 방패의 피해 감소 적용
-        float damageReduction = Mathf.Clamp(
-            equipmentBonus.damageReduction,
-            0f,
-            0.9f
-        );
-
+        float damageReduction = shieldGuard ? armorBonus.damageReduction
+            : IsGuarding ? Mathf.Max(guardDamageReduction, !isRanged && armorType == EquipmentType.Armor ? armorBonus.damageReduction : 0f)
+            : (!isRanged && armorType == EquipmentType.Armor) ? armorBonus.damageReduction : 0f;
         float finalDamage = amount * (1f - damageReduction);
+        float hpBeforeHit = currentHp;
+        currentHp = Mathf.Clamp(currentHp - finalDamage, 0f, maxHp);
 
-        currentHp = Mathf.Max(0f, currentHp - finalDamage);
+        if (!isRanged && armorType == EquipmentType.Armor && armorBonus.damageReduction > 0f)
+            hitRecoveryTimer = KnockbackDuration * (1f + armorBonus.hitRecovery);
+
+        if (showDefenseDebug)
+            Debug.Log($"[방어구 - 피격]\n장착 방어구: {armorType}\n공격 유형: {(isRanged ? "원거리" : "근접")}\n가드 활성: {IsGuarding}\n방패 방어: {shieldGuard}\n받기 전 대미지: {amount:F4}\n피해 감소율: {damageReduction:P0}\n최종 피해량: {finalDamage:F4}\n실제 HP 감소량: {hpBeforeHit - currentHp:F4}\n피격 후 행동 제한 잔여 시간: {hitRecoveryTimer:F4}초");
 
         Debug.Log($"피격! 실제 피해량: {finalDamage}, 남은 HP: {currentHp}");
 
@@ -921,10 +1074,23 @@ public class PlayerController : MonoBehaviour, IStatusReceivable, IResettable
     }
 
 
-    public void ApplyKnockback(Vector2 direction, float force)
+    public void ApplyKnockback(Vector2 direction, float force) =>
+        ApplyKnockback(direction, force, isRanged: false);
+
+    public void ApplyKnockback(Vector2 direction, float force, bool isRanged)
     {
-        if (IsInvulnerable) return;
-        knockbackVelocity = direction.normalized * force;
+        bool shieldGuard = isRanged && UsesShield && IsGuarding;
+        if (currentHp <= 0f || IsInvulnerable) return;
+
+        float sway = shieldGuard || (!isRanged && armorType == EquipmentType.Armor)
+            ? armorBonus.receivedKnockback
+            : 0f;
+        float speed = force * Mathf.Max(0f, 1f + sway);
+        if (showDefenseDebug)
+            Debug.Log($"[방어구 - 넉백]\n장착 방어구: {armorType}\n공격 유형: {(isRanged ? "원거리" : "근접")}\n기본 넉백 강도: {force:F4}\n피격 넉백 증감률: {sway:P0}\n최종 넉백 속도: {speed:F4}\n넉백 지속 시간: {(speed > 0f ? KnockbackDuration : 0f):F4}초");
+        if (speed <= 0f) return;
+
+        knockbackVelocity = direction.normalized * speed;
         knockbackTimer = KnockbackDuration;
     }
 

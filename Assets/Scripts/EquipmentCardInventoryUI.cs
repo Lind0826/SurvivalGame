@@ -440,121 +440,54 @@ public class EquipmentCardInventoryUI : MonoBehaviour
 
     public void ShowTooltip(EquipmentCard hoverCard)
     {
-        if (equipmentDetailText == null ||
-            tooltipPanel == null ||
-            hoverCard == null)
+        if (equipmentDetailText == null || tooltipPanel == null || hoverCard == null)
             return;
 
-        EquipmentUpgradeManager manager =
-            EquipmentUpgradeManager.Instance;
-
-        if (manager == null) return;
-
-        EquippedItem previewItem = new EquippedItem
-        {
-            itemName = hoverCard.itemName,
-            equipmentType = hoverCard.equipmentType,
-            element = hoverCard.element,
-            enhanceLevel = hoverCard.enhanceLevel
-        };
-
-        EquipmentStatBonus bonus =
-            hoverCard.slotType == EquipmentSlotType.MagicCircle
-            ? manager.GetMagicCircleBonus(previewItem)
-            : manager.GetEquipmentBonus(previewItem);
-
+        EquipmentStatBonus bonus = hoverCard.GetBonus();
+        bool isMagic = hoverCard.slotType == EquipmentSlotType.MagicCircle;
         string detail =
             $"<b>{hoverCard.itemName}</b>\n" +
             $"속성: {hoverCard.element}\n" +
-            $"강화 단계: +{hoverCard.enhanceLevel} / +{EquipmentUpgradeManager.MaxEnhanceLevel}\n\n" +
-            "<b>[강화 능력치]</b>\n";
+            $"강화 단계: +{hoverCard.enhanceLevel} / +{EquipmentUpgradeManager.MaxEnhanceLevel}\n\n";
 
-        switch (hoverCard.equipmentType)
+        string Stat(string label, float value) => $"{label}: {value:+0.##%;-0.##%;0%}\n";
+
+        if (isMagic)
         {
-            case EquipmentType.Sword:
-                detail +=
-                    $"근접 공격력: +{bonus.meleeDamage}\n" +
-                    $"공격 대기시간 감소: {bonus.meleeCooldownReduction:F2}초";
-                break;
-
-            case EquipmentType.Axe:
-                detail +=
-                    $"근접 공격력: +{bonus.meleeDamage}\n" +
-                    $"넉백: +{bonus.meleeKnockback}";
-                break;
-
-            case EquipmentType.Staff:
-                detail +=
-                    $"마법 공격력: +{bonus.magicDamage}\n" +
-                    $"투사체 속도: +{bonus.magicProjectileSpeed:F2}";
-                break;
-
-            case EquipmentType.Bow:
-                detail +=
-                    $"원거리 공격력: +{bonus.rangedDamage}\n" +
-                    $"발사 대기시간 감소: {bonus.rangedCooldownReduction:F2}초";
-                break;
-
-            case EquipmentType.Armor:
-                detail +=
-                    $"피해 감소: +{bonus.damageReduction * 100:F0}%";
-                break;
-
-            case EquipmentType.Shield:
-                detail +=
-                    $"최대 체력: +{bonus.maxHpBonus}\n" +
-                    $"피해 감소: +{bonus.damageReduction * 100:F0}%";
-                break;
-
-            case EquipmentType.Pendant:
-                detail +=
-                    $"초당 체력 회복: +{bonus.hpRegenPerSecond:F1}";
-                break;
-
-            case EquipmentType.Boots:
-                detail +=
-                    $"걷기 속도: +{bonus.walkSpeedBonus:F1}\n" +
-                    $"최대 달리기 속도: +{bonus.maxSprintSpeedBonus:F1}";
-                break;
-
-            case EquipmentType.None:
-                detail += "추가 능력치 없음";
-                break;
-
-            default:
-                detail += "추가 능력치 없음";
-                break;
+            bool projectile = hoverCard.magicAttackType == MagicAttackType.Projectile;
+            string attackType = projectile ? "직선 투사체형" : "자신 중심 범위형";
+            float chargeTime = hoverCard.chargeTime * (1f + bonus.attackTime);
+            detail += $"공격 유형: {attackType}\n" +
+                $"시전 시간: {chargeTime:0.##}초 ({bonus.attackTime:+0.##%;-0.##%;0%})\n" +
+                $"재사용 대기시간: {hoverCard.magicCooldown:0.##}초\n" +
+                $"스킬 공격력: {hoverCard.GetMagicDamage():0.##} ({bonus.attackDamage:+0.##%;-0.##%;0%})\n" +
+                Stat("공격 밀림", bonus.attackKnockback) + Stat("MP 소모", bonus.manaCost);
+            detail += projectile
+                ? $"투사체 크기: {hoverCard.GetProjectileSize():0.##}\n" + Stat("투사체 속도", bonus.projectileSpeed)
+                : $"공격 반경: {hoverCard.GetAreaRadius():0.##}\n";
+        }
+        else
+        {
+            detail += hoverCard.equipmentType switch
+            {
+                EquipmentType.Sword or EquipmentType.Axe or EquipmentType.Bow or EquipmentType.Staff =>
+                    Stat("공격 시간", bonus.attackTime) + Stat("공격력", bonus.attackDamage) +
+                    Stat("공격 밀림", bonus.attackKnockback) + Stat("MP 소모", bonus.manaCost) +
+                    (hoverCard.equipmentType is EquipmentType.Staff or EquipmentType.Bow
+                        ? Stat("투사체 속도", bonus.projectileSpeed) : ""),
+                EquipmentType.Shield => Stat("방어 시간", bonus.defenseTime) +
+                    Stat("방어 후 지연", bonus.defenseRecovery) + Stat("피해 감소", bonus.damageReduction) +
+                    Stat("받는 밀림", bonus.receivedKnockback),
+                EquipmentType.Armor => Stat("피격 후 지연", bonus.hitRecovery) +
+                    Stat("피해 감소", bonus.damageReduction) + Stat("받는 밀림", bonus.receivedKnockback),
+                EquipmentType.Pendant => Stat("HP 회복", bonus.hpRegen) +
+                    Stat("MP 회복", bonus.mpRegen) + Stat("BP 회복", bonus.bpRegen),
+                EquipmentType.Boots => Stat("달리기 최대 속도", bonus.maxSpeed) +
+                    Stat("달리기 가속도", bonus.acceleration) + Stat("BP 소모", bonus.bpCost),
+                _ => "추가 능력치 없음"
+            };
         }
 
-        if (hoverCard.slotType == EquipmentSlotType.MagicCircle)
-        {
-            string attackType =
-                hoverCard.magicAttackType == MagicAttackType.Projectile
-                ? "직선 투사체형"
-                : "자신 중심 범위형";
-
-            detail =
-                $"<b>{hoverCard.itemName}</b>\n" +
-                $"속성: {hoverCard.element}\n" +
-                $"강화 단계: +{hoverCard.enhanceLevel} / +{EquipmentUpgradeManager.MaxEnhanceLevel}\n\n" +
-                "<b>[마법진 능력치]</b>\n" +
-                $"공격 유형: {attackType}\n" +
-                $"시전 시간: {hoverCard.chargeTime:F1}초\n" +
-                $"재사용 대기시간: {hoverCard.magicCooldown:F1}초\n" +
-                $"공격력: {hoverCard.GetMagicDamage():F0}\n";
-
-            if (hoverCard.magicAttackType == MagicAttackType.Projectile)
-            {
-                detail +=
-                    $"투사체 크기: {hoverCard.GetProjectileSize():F2}\n" +
-                    $"투사체 속도: {hoverCard.projectileSpeed:F1}";
-            }
-            else
-            {
-                detail +=
-                    $"공격 반경: {hoverCard.GetAreaRadius():F2}";
-            }
-        }
         equipmentDetailText.text = detail;
 
         tooltipPanel.gameObject.SetActive(true);

@@ -1,52 +1,38 @@
 using UnityEngine;
 
-// 장비가 캐릭터에게 제공하는 능력치 보너스
-[System.Serializable]
-public class EquipmentStatBonus
+public struct EquipmentStatBonus
 {
-    public float meleeDamage;
-    public float meleeCooldownReduction;
-    public float meleeKnockback;
-
-    public float rangedDamage;
-    public float rangedCooldownReduction;
-
-    public float magicDamage;
-    public float magicProjectileSpeed;
-
+    public float attackTime;
+    public float attackDamage;
+    public float attackKnockback;
+    public float manaCost;
+    public float projectileSpeed;
+    public float defenseTime;
+    public float defenseRecovery;
     public float damageReduction;
-    public float maxHpBonus;
-    public float hpRegenPerSecond;
-
-    public float walkSpeedBonus;
-    public float maxSprintSpeedBonus;
+    public float hitRecovery;
+    public float receivedKnockback;
+    public float hpRegen;
+    public float mpRegen;
+    public float bpRegen;
+    public float maxSpeed;
+    public float acceleration;
+    public float bpCost;
 }
 
-// 장착 아이템 데이터
 [System.Serializable]
 public class EquippedItem
 {
     public string itemName;
     public EquipmentType equipmentType;
     public ElementType element;
-    public int enhanceLevel; // 0 ~ 9
-
-    public float GetStatBonus()
-    {
-        return Mathf.Clamp(enhanceLevel, 0, EquipmentUpgradeManager.MaxStatBonusLevel) switch
-        {
-            1 => 10f,
-            2 => 22f,
-            3 => 38f,
-            _ => 0f
-        };
-    }
+    public int enhanceLevel;
 }
 
 public class EquipmentUpgradeManager : MonoBehaviour
 {
     public const int MaxEnhanceLevel = 9;
-    public const int MaxStatBonusLevel = 3;
+
     public static EquipmentUpgradeManager Instance { get; private set; }
 
     // 현재 장착 중인 아이템. null = 해당 슬롯에 아무것도 장착하지 않음.
@@ -68,63 +54,102 @@ public class EquipmentUpgradeManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
-    // 장비 종류와 강화 단계에 따른 능력치 계산
-    public EquipmentStatBonus GetEquipmentBonus(EquippedItem item)
+    public static EquipmentStatBonus GetEquipmentBonus(EquipmentType type, ElementType element, int level)
     {
-        EquipmentStatBonus bonus = new EquipmentStatBonus();
+        float scale = Mathf.Clamp(level, 0, MaxEnhanceLevel) / (100f * MaxEnhanceLevel);
+        const ElementType Fire = ElementType.Fire, Water = ElementType.Water;
+        const ElementType Wind = ElementType.Wind, Earth = ElementType.Earth;
 
-        if (item == null) return bonus;
-
-        int level = Mathf.Clamp(item.enhanceLevel, 0, MaxStatBonusLevel);
-
-        switch (item.equipmentType)
+        return (type, element) switch
         {
-            case EquipmentType.Sword:
-                bonus.meleeDamage = 4f * level;
-                bonus.meleeCooldownReduction = 0.03f * level;
-                break;
+            (EquipmentType.Sword, Fire) => Attack(-18, 27, 18, -18),
+            (EquipmentType.Sword, Water) => Attack(-36, 0, -18, -45),
+            (EquipmentType.Sword, Wind) => Attack(-54, -9, -9, 63),
+            (EquipmentType.Sword, Earth) => Attack(-27, 18, 27, 0),
 
-            case EquipmentType.Axe:
-                bonus.meleeDamage = 6f * level;
-                bonus.meleeKnockback = 2f * level;
-                break;
+            (EquipmentType.Axe, Fire) => Attack(36, 117, 72, -27),
+            (EquipmentType.Axe, Water) => Attack(9, 81, 54, -45),
+            (EquipmentType.Axe, Wind) => Attack(-9, 63, 63, 54),
+            (EquipmentType.Axe, Earth) => Attack(18, 99, 81, 9),
 
-            case EquipmentType.Staff:
-                bonus.magicDamage = 3f * level;
-                bonus.magicProjectileSpeed = 0.75f * level;
-                break;
+            (EquipmentType.Staff, Fire) => Attack(-27, 99, 72, 36, -18),
+            (EquipmentType.Staff, Water) => Attack(-18, 54, 45, -27, 9),
+            (EquipmentType.Staff, Wind) => Attack(-36, 45, 54, 72, 18),
+            (EquipmentType.Staff, Earth) => Attack(-18, 72, 81, 18, -9),
 
-            case EquipmentType.Bow:
-                bonus.rangedDamage = 4f * level;
-                bonus.rangedCooldownReduction = 0.15f * level;
-                break;
+            (EquipmentType.Bow, Fire) => Attack(-27, 27, 18, -9, 36),
+            (EquipmentType.Bow, Water) => Attack(-36, -9, 0, -18, 45),
+            (EquipmentType.Bow, Wind) => Attack(-45, -18, -9, -63, 54),
+            (EquipmentType.Bow, Earth) => Attack(-36, 9, 27, 0, 45),
 
-            case EquipmentType.Armor:
-                bonus.damageReduction = 0.05f * level;
-                break;
+            (EquipmentType.Shield, Fire) => Shield(18, -36, 162, -90),
+            (EquipmentType.Shield, Water) => Shield(27, -27, 180, -63),
+            (EquipmentType.Shield, Wind) => Shield(45, -9, 126, -153),
+            (EquipmentType.Shield, Earth) => Shield(36, -18, 90, -180),
 
-            case EquipmentType.Shield:
-                bonus.maxHpBonus = 10f * level;
-                bonus.damageReduction = 0.03f * level;
-                break;
+            (EquipmentType.Armor, Fire) => Armor(-63, 36, 63),
+            (EquipmentType.Armor, Water) => Armor(72, 45, 0),
+            (EquipmentType.Armor, Wind) => Armor(-54, 18, -63),
+            (EquipmentType.Armor, Earth) => Armor(0, 27, -90),
 
-            case EquipmentType.Pendant:
-                bonus.hpRegenPerSecond = 0.5f * level;
-                break;
+            (EquipmentType.Pendant, Fire) => Pendant(27, 108, 36),
+            (EquipmentType.Pendant, Water) => Pendant(99, 27, 27),
+            (EquipmentType.Pendant, Wind) => Pendant(45, 63, 63),
+            (EquipmentType.Pendant, Earth) => Pendant(63, 72, 45),
 
-            case EquipmentType.Boots:
-                bonus.walkSpeedBonus = 0.3f * level;
-                bonus.maxSprintSpeedBonus = 0.5f * level;
-                break;
-        }
+            (EquipmentType.Boots, Fire) => Boots(27, 90, -9),
+            (EquipmentType.Boots, Water) => Boots(54, 9, -36),
+            (EquipmentType.Boots, Wind) => Boots(90, -9, 18),
+            (EquipmentType.Boots, Earth) => Boots(45, 54, -18),
 
-        return bonus;
+            _ => default
+        };
+
+        EquipmentStatBonus Attack(int time, int damage, int knockback, int mp, int speed = 0) => new()
+        {
+            attackTime = time * scale, attackDamage = damage * scale, attackKnockback = knockback * scale,
+            manaCost = mp * scale, projectileSpeed = speed * scale
+        };
+
+        EquipmentStatBonus Shield(int time, int recovery, int reduction, int sway) => new()
+        {
+            defenseTime = time * scale, defenseRecovery = recovery * scale,
+            damageReduction = reduction * scale, receivedKnockback = sway * scale
+        };
+
+        EquipmentStatBonus Armor(int recovery, int reduction, int sway) => new()
+        {
+            hitRecovery = recovery * scale, damageReduction = reduction * scale, receivedKnockback = sway * scale
+        };
+
+        EquipmentStatBonus Pendant(int hp, int mp, int bp) => new()
+        {
+            hpRegen = hp * scale, mpRegen = mp * scale, bpRegen = bp * scale
+        };
+
+        EquipmentStatBonus Boots(int speed, int acceleration, int bp) => new()
+        {
+            maxSpeed = speed * scale, acceleration = acceleration * scale, bpCost = bp * scale
+        };
     }
 
-    // 마법진은 공통 장비이므로 추가 능력치를 제공하지 않는다.
-    public EquipmentStatBonus GetMagicCircleBonus(EquippedItem item)
+    public static EquipmentStatBonus GetMagicCircleBonus(ElementType element, int level)
     {
-        return new EquipmentStatBonus();
+        float scale = Mathf.Clamp(level, 0, MaxEnhanceLevel) / (100f * MaxEnhanceLevel);
+        var (time, damage, knockback, mana, speed) = element switch
+        {
+            ElementType.Fire => (9, 117, 27, 0, 0),
+            ElementType.Water => (-9, 18, 27, 36, 0),
+            ElementType.Wind => (-18, 36, 27, 18, 99),
+            ElementType.Earth => (0, 36, 72, 54, 0),
+            _ => (0, 0, 0, 0, 0)
+        };
+
+        return new EquipmentStatBonus
+        {
+            attackTime = time * scale, attackDamage = damage * scale, attackKnockback = knockback * scale,
+            manaCost = mana * scale, projectileSpeed = speed * scale
+        };
     }
 
     public static int GetRequiredSpiritCount(int currentLevel) =>
@@ -144,13 +169,13 @@ public class EquipmentUpgradeManager : MonoBehaviour
         return true;
     }
 
-    [ContextMenu("테스트 정령 12개 지급")]
+    [ContextMenu("테스트 정령 800개 지급")]
     public void GiveTestSpiritCards()
     {
         var spirits = SpiritRewardManager.Instance;
         if (spirits == null) return;
 
         for (int i = (int)SpiritRewardManager.FirstElement; i <= (int)SpiritRewardManager.LastElement; i++)
-            spirits.GrantSpirits((ElementType)i, 3);
+            spirits.GrantSpirits((ElementType)i, 200);
     }
 }

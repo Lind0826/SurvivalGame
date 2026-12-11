@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Lind.CapeHero.Editor
 {
-    [ScriptedImporter(3, "lindcapeatlas")]
+    [ScriptedImporter(8, "lindcapeatlas")]
     public sealed class CapeHeroAtlasImporter : ScriptedImporter
     {
         // Source rows run from top to bottom. Unity sprite rectangles start at the bottom.
@@ -52,7 +52,7 @@ namespace Lind.CapeHero.Editor
             int height = texture.height / 2;
             bool originalSheet = Path.GetFileNameWithoutExtension(sourcePath) == "CapeHeroSheet";
             texture.name = originalSheet ? "CapeHeroViews" : Path.GetFileNameWithoutExtension(context.assetPath);
-            texture.filterMode = FilterMode.Bilinear;
+            texture.filterMode = FilterMode.Point;
             texture.wrapMode = TextureWrapMode.Clamp;
             context.AddObjectToAsset("Texture", texture);
             context.SetMainObject(texture);
@@ -70,7 +70,46 @@ namespace Lind.CapeHero.Editor
                 context.AddObjectToAsset(view.name, view);
             }
 
+            if (originalSheet) BakeArmPoses(context, texture, width, height, pivot, pixelsPerUnit);
             texture.Apply(false, true);
+        }
+        private static void BakeArmPoses(AssetImportContext context, Texture2D source, int w, int h, Vector2 pivot, float ppu)
+        {
+            // Hand centres in the eight original facing cells, in bottom-left coordinates.
+            float[] handX = { .67f, .47f, .52f, .64f, .67f, .37f, .48f, .54f };
+            float[] swing = { 0f, -26f, -15f, 25f, 48f, 26f, 0f };
+            var sourcePixels = source.GetPixels32();
+            var pixels = new Color32[w * h];
+            for (int facing = 0; facing < Views.Length; facing++)
+            {
+                var sheet = new Texture2D(w * swing.Length, h, TextureFormat.RGBA32, false)
+                { name = Views[facing] + "_Swing", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point };
+                context.AddObjectToAsset(sheet.name, sheet);
+                int left = facing % 4 * w, bottom = (1 - facing / 4) * h;
+                float sign = facing >= 5 ? -1f : 1f;
+                for (int frame = 0; frame < swing.Length; frame++)
+                {
+                    for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        // Rotate the sleeve region around the shoulder with a continuous falloff.
+                        float dx = x - handX[facing] * w, dy = y - .51f * h;
+                        float radius = Mathf.Sqrt(dx * dx + dy * dy);
+                        float weight = 1f - Mathf.SmoothStep(0f, 1f, (radius / h - .15f) / .13f);
+                        weight *= Mathf.Clamp01(-dy / (.055f * h));
+                        float angle = swing[frame] * sign * weight * Mathf.Deg2Rad;
+                        float cos = Mathf.Cos(angle), sin = Mathf.Sin(angle);
+                        int u = Mathf.Clamp(Mathf.RoundToInt(handX[facing] * w + cos * dx + sin * dy), 0, w - 1);
+                        int v = Mathf.Clamp(Mathf.RoundToInt(.51f * h - sin * dx + cos * dy), 0, h - 1);
+                        pixels[y * w + x] = sourcePixels[(bottom + v) * source.width + left + u];
+                    }
+                    sheet.SetPixels32(frame * w, 0, w, h, pixels);
+                    var sprite = Sprite.Create(sheet, new Rect(frame * w, 0, w, h), pivot, ppu, 0, SpriteMeshType.FullRect);
+                    sprite.name = $"{Views[facing]}_Swing_{frame}";
+                    context.AddObjectToAsset(sprite.name, sprite);
+                }
+                sheet.Apply(false, true);
+            }
         }
     }
 }

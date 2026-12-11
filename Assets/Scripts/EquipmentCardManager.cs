@@ -63,7 +63,7 @@ public class EquipmentCard
     public float projectileSpeed = 12f;
 
     [Header("강화 단계별 증가량")]
-    public float damageGrowth = 10f;
+
     public float sizeGrowth = 0.25f;
 
     public EquipmentCard(
@@ -86,12 +86,12 @@ public class EquipmentCard
         magicAttackType = attackType;
     }
 
-    // 강화가 반영된 최종 필살기 대미지
-    public float GetMagicDamage()
-    {
-        return baseDamage +
-            damageGrowth * enhanceLevel;
-    }
+    public EquipmentStatBonus GetBonus() =>
+        slotType == EquipmentSlotType.MagicCircle
+            ? EquipmentUpgradeManager.GetMagicCircleBonus(element, enhanceLevel)
+            : EquipmentUpgradeManager.GetEquipmentBonus(equipmentType, element, enhanceLevel);
+
+    public float GetMagicDamage() => baseDamage * (1f + GetBonus().attackDamage);
 
     // 강화가 반영된 구체 지름
     public float GetProjectileSize()
@@ -536,7 +536,34 @@ public class EquipmentCardManager : MonoBehaviour
             subType: EquipmentType.Boots
         ));
 
-        Debug.Log("테스트 장비 카드 12장 지급 완료");
+        // 기존 카드 이름을 유지하면서 각 장비의 나머지 속성도 지급한다.
+        var variants = new (EquipmentType type, string name, EquipmentSlotType slot)[]
+        {
+            (EquipmentType.Sword, "검", EquipmentSlotType.Weapon),
+            (EquipmentType.Axe, "도끼", EquipmentSlotType.Weapon),
+            (EquipmentType.Staff, "지팡이", EquipmentSlotType.Weapon),
+            (EquipmentType.Bow, "활", EquipmentSlotType.Weapon),
+            (EquipmentType.Shield, "방패", EquipmentSlotType.Armor),
+            (EquipmentType.Armor, "갑옷", EquipmentSlotType.Armor),
+            (EquipmentType.Pendant, "펜던트", EquipmentSlotType.Armor),
+            (EquipmentType.Boots, "부츠", EquipmentSlotType.Armor)
+        };
+
+        foreach (var (type, name, slot) in variants)
+        {
+            for (int i = (int)SpiritRewardManager.FirstElement; i <= (int)SpiritRewardManager.LastElement; i++)
+            {
+                var element = (ElementType)i;
+                if (OwnedEquipmentCards.Exists(card => card.equipmentType == type && card.element == element))
+                    continue;
+
+                AddEquipmentCard(new EquipmentCard(
+                    $"{SpiritRewardManager.GetName(element)} {name}", slot, element, subType: type
+                ));
+            }
+        }
+
+        Debug.Log("4속성 테스트 장비 지급 완료");
     }
 
 }

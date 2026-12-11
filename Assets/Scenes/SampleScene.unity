@@ -638,7 +638,7 @@ MonoBehaviour:
     type: 3}
   southEastPortrait: {fileID: 6229422147019988412, guid: 54965e84b0865d8da80b3607c4103df5,
     type: 3}
-  northWestPortrait: {fileID: -4650045928552017746, guid: 54965e84b0865d8da80b3607c4103df5,
+  northWestPortrait: {fileID: -4445169488007361246, guid: 54965e84b0865d8da80b3607c4103df5,
     type: 3}
   areaMin: {x: 0.32, y: 0.36}
   areaMax: {x: 0.6, y: 0.8}
@@ -648,10 +648,18 @@ MonoBehaviour:
   seatSize: {x: 0.2, y: 0.4}
   characterScale: 1.8
   characterOffsetY: 0
+  enemyCharacterOffsetX: 0
+  enemyCharacterOffsetY: 0
+  enemySwordsmanOffsetX: -0.05
+  enemySwordsmanOffsetY: -0.2
+  enemyFireCasterOffsetX: 0
+  enemyFireCasterOffsetY: -0.05
   allyTileColor: {r: 0.35, g: 0.55, b: 0.78, a: 1}
   enemyTileColor: {r: 0.78, g: 0.35, b: 0.35, a: 1}
   tileOpacity: 0.5
   playerOrbit: {fileID: 1886802442}
+  doppelgangerMaterial: {fileID: 2100000, guid: 325d0508e3b999141ae503793a3c1639,
+    type: 2}
 --- !u!1 &55870504
 GameObject:
   m_ObjectHideFlags: 0
@@ -3791,6 +3799,8 @@ MonoBehaviour:
   stopDistance: 1.2
   attackCooldown: 1.5
   attackDamage: 10
+  enableKnockback: 1
+  attackKnockbackForce: 5
   attackWindup: 0.35
   telegraphColor: {r: 1, g: 0.85, b: 0.2, a: 1}
   statusImmune: 0
@@ -8299,6 +8309,8 @@ MonoBehaviour:
   stopDistance: 1.8
   attackCooldown: 1.5
   attackDamage: 25
+  enableKnockback: 1
+  attackKnockbackForce: 5
   attackWindup: 0.35
   telegraphColor: {r: 1, g: 0.85, b: 0.2, a: 1}
   statusImmune: 1
@@ -13887,16 +13899,18 @@ MonoBehaviour:
   dodgeMotionTime: 0.22
   dodgeInvulnTime: 0.18
   dodgeRestTime: 0
-  maxStamina: 100
+  guardDuration: 0.5
+  guardRecoveryTime: 0.15
+  guardDamageReduction: 0.5
+  guardCooldown: 0
+  maxStamina: 200
   staminaDrainRate: 28
   staminaRegenRate: 18
   minStaminaToSprint: 15
   maxMana: 100
   attackManaCost: 10
   magicCircleManaCost: 15
-  attackCooldown: 0.35
   attackRange: 1.2
-  attackDamage: 20
   targetLayer:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -13906,7 +13920,19 @@ MonoBehaviour:
   fireballPrefab: {fileID: 1788659981823164117, guid: 6d6b2797c2e20134b97e6989085e5a3e,
     type: 3}
   projectileSpeed: 14
-  skillCooldown: 0.8
+  showCombatDebug: 1
+  showDefenseDebug: 1
+  showRegenDebug: 1
+  showBootsDebug: 1
+  showMagicDebug: 1
+  swordsmanMeleeDamage: 25
+  swordsmanMeleeInterval: 0.35
+  swordsmanRangedDamage: 12
+  swordsmanRangedInterval: 0.8
+  mageMeleeDamage: 12
+  mageMeleeInterval: 0.6
+  mageRangedDamage: 25
+  mageRangedInterval: 0.45
   magicSkillKey: 113
   equippedElement: 2
   magicSkillCooldown: 3
@@ -13917,6 +13943,7 @@ MonoBehaviour:
   waterSlowDuration: 2
   characterData: {fileID: 0}
   maxHp: 100
+  baseHpRegenRate: 0.5
 --- !u!114 &1886802442
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14170,6 +14197,8 @@ MonoBehaviour:
   stopDistance: 4.6
   attackCooldown: 2.1
   attackDamage: 10
+  enableKnockback: 1
+  attackKnockbackForce: 5
   attackWindup: 0.55
   telegraphColor: {r: 1, g: 0.85, b: 0.2, a: 1}
   statusImmune: 0
