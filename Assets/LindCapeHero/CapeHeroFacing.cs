@@ -10,7 +10,7 @@ namespace Lind.CapeHero
     {
         private const string FireCasterAtlas = "LindCapeHero/Views";
         public const string SwordsmanAtlas = "LindCapeHero/SwordsmanViews";
-        [Tooltip("PlayerController가 이동과 공격 방향에 맞춰 배치하는 Player의 FirePoint")]
+        [Tooltip("CombatActor가 이동과 공격 방향에 맞춰 배치하는 Player의 FirePoint")]
         [SerializeField] private Transform firePoint;
 
         private static readonly string[] ViewNames =
@@ -85,7 +85,8 @@ namespace Lind.CapeHero
         private readonly Sprite[] views = new Sprite[8];
         private readonly Sprite[] swordsmanViews = new Sprite[8];
         private SpriteRenderer body;
-        private PlayerController player;
+        private CombatActor player;
+        private Vector3 basePosition, baseScale;
         private Vector3 restingPosition;
         private Vector3 restingScale;
         private Quaternion restingRotation;
@@ -148,9 +149,9 @@ namespace Lind.CapeHero
         {
             body = GetComponent<SpriteRenderer>();
             restingFlip = body.flipX;
-            player = GetComponentInParent<PlayerController>();
-            restingPosition = transform.localPosition;
-            restingScale = transform.localScale;
+            player = GetComponentInParent<CombatActor>();
+            basePosition = restingPosition = transform.localPosition;
+            baseScale = restingScale = transform.localScale;
             restingRotation = transform.localRotation;
             if (firePoint == null)
                 firePoint = FindFirePoint();
@@ -197,10 +198,20 @@ namespace Lind.CapeHero
                 float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
                 sector = Mathf.FloorToInt(Mathf.Repeat(angle + 22.5f, 360f) / 45f) % 8;
             }
-            bool swordsman = GameFlowManager.Instance != null &&
+            bool swordsman = player != null ? player.IsSwordsman : GameFlowManager.Instance != null &&
                 GameFlowManager.Instance.selectedCharacter == GameFlowManager.SwordsmanName;
+            // Mean opaque heights in the same 416-unit frame across all eight facings.
+            const float swordRatio = 399.625f / 294.734375f;
+            float size = swordsman && player != null ? swordRatio : 1f;
+            restingScale = new Vector3(baseScale.x * size, baseScale.y * size, baseScale.z);
+            // Boots are half a local unit below the pivot.
+            restingPosition = basePosition + Vector3.up * (.5f * (restingScale.y - baseScale.y));
             bool playing = GameFlowManager.Instance != null &&
                 GameFlowManager.Instance.currentState == GameFlowManager.FlowState.Playing;
+            if (playing && player != null &&
+                (player.IsStaggered || player.IsCharging || player.IsReleasingMagic) &&
+                DrawCombatPose(sector, swordsman)) return;
+            HidePose();
             if (!swordsman && playing && player != null)
             {
                 UpdateCasterMotion(sector, direction);
@@ -243,6 +254,107 @@ namespace Lind.CapeHero
                 body.sprite = view;
 
             UpdateBodyMotion(running, walking);
+        }
+
+        // Cut at the belt so boots stay planted while the shoulders fold forward.
+        // Only sprite rectangles are cached; both pieces share the original texture.
+        private readonly System.Collections.Generic.Dictionary<Sprite, (Sprite top, Sprite legs, float hip)> pieces = new();
+        private SpriteRenderer torso, otherHalf, casterHead;
+
+        private SpriteRenderer PoseRenderer(string label)
+        {
+            var part = new GameObject(label).AddComponent<SpriteRenderer>();
+            part.transform.SetParent(transform, false);
+            part.sharedMaterial = body.sharedMaterial;
+            part.sortingLayerID = body.sortingLayerID;
+            part.sortingOrder = body.sortingOrder + 1;
+            return part;
+        }
+
+        private void HidePose()
+        {
+            if (torso != null) torso.enabled = false;
+            if (otherHalf != null) otherHalf.enabled = false;
+            if (casterHead != null) casterHead.enabled = false;
+        }
+
+        private bool DrawCombatPose(int sector, bool sword)
+        {
+            bool hit = player.IsStaggered;
+            bool release = !hit && player.IsReleasingMagic;
+            float t = hit ? player.HitProgress : release ? player.ReleaseProgress : player.ChargeProgress;
+            float bend = hit ? (1f - Mathf.SmoothStep(0,1,Mathf.InverseLerp(.23f,1,t))) *
+                Mathf.Lerp(.55f,1f,Mathf.Clamp01(t*5)) :
+                release ? 1f-Mathf.SmoothStep(0,1,t*4) : Mathf.SmoothStep(0,1,t*3.4f);
+            float open = release ? Mathf.Sin(Mathf.PI*Mathf.Sqrt(t)) : 0;
+            int row = CombatRows[sector];
+            bool flip = sword && row == 1 && sector is 4 or 5;
+            Sprite pose;
+            if (sword)
+                pose = release ? throwViews[row,t < .69f ? 2 : 3] :
+                    row == 1 ? meleeViews[row,0] : throwViews[row,0];
+            else
+            {
+                var strip = release ? throwViewsBySector[sector] : punchViewsBySector[sector];
+                if (strip == null) return false;
+                int frame = release ? Mathf.Min(7,4+(int)(t*4)) :
+                    sector == 6 ? 3 : sector is 0 or 4 or 5 or 7 ? 4 : 2;
+                pose = strip[frame];
+            }
+            if (pose == null) return false;
+            bool mirrorHands = !sword && sector == 6 && !release;
+            if (!pieces.TryGetValue(pose,out var cut))
+            {
+                Rect rect = pose.rect;
+                float split = Mathf.Round(rect.height * (sword ? .33f : .27f));
+                float pivot = pose.pivot.x / rect.width;
+                var legs = Sprite.Create(pose.texture,new Rect(rect.x,rect.y,rect.width,split),
+                    new Vector2(pivot,1),pose.pixelsPerUnit,0,SpriteMeshType.FullRect);
+                float edge = mirrorHands ? Mathf.Round(pose.pivot.x) : 0;
+                float collar = mirrorHands ? Mathf.Round(rect.height*.49f) : rect.height;
+                if (mirrorHands)
+                {
+                    casterHead = PoseRenderer("Cast head");
+                    casterHead.sprite = Sprite.Create(pose.texture,
+                        new Rect(rect.x,rect.y+collar,rect.width,rect.height-collar),
+                        new Vector2(pivot,0),pose.pixelsPerUnit,0,SpriteMeshType.FullRect);
+                }
+                var top = Sprite.Create(pose.texture,new Rect(rect.x+edge,rect.y+split,rect.width-edge,collar-split),
+                    new Vector2(mirrorHands ? 0 : pivot,0),pose.pixelsPerUnit,0,SpriteMeshType.FullRect);
+                pieces[pose] = cut = (top,legs,(split-pose.pivot.y)/pose.pixelsPerUnit);
+            }
+            if (torso == null) torso = PoseRenderer("Cast torso");
+            if (casterFlame != null) casterFlame.enabled = false;
+            movementPhase = flightWeight = driftWeight = idleWeight = 0;
+            body.sprite = cut.legs;
+            body.flipX = flip;
+            transform.localScale = restingScale;
+            transform.localRotation = restingRotation;
+            // Combat sheets have a centered pivot, unlike the standing atlas.
+            float hover = sword ? .19f : .19f - bend*.08f + open*.065f;
+            transform.localPosition = restingPosition + Vector3.up*(hover + cut.hip*restingScale.y);
+            float side = sector is 3 or 4 or 5 ? -1 : sector is 2 or 6 ? .18f : 1;
+            float lean = (hit ? 23f : 13f)*bend - open*8f;
+            float dip = bend*(hit ? .155f : .118f) + open*.038f;
+            if (!release && !hit) dip += bend*.009f*Mathf.Sin(Time.time*13);
+            torso.enabled = true;
+            torso.sprite = cut.top;
+            torso.flipX = flip;
+            torso.transform.localPosition = new Vector3(0,-dip,0);
+            torso.transform.localRotation = Quaternion.Euler(0,0,-side*lean);
+            if (casterHead != null) casterHead.enabled = mirrorHands;
+            if (mirrorHands)
+            {
+                casterHead.transform.SetLocalPositionAndRotation(torso.transform.localPosition +
+                    torso.transform.localRotation * (Vector3.up * cut.top.bounds.size.y),torso.transform.localRotation);
+                if (otherHalf == null) otherHalf = PoseRenderer("Cast left");
+                otherHalf.enabled = true;
+                otherHalf.sprite = cut.top;
+                otherHalf.flipX = true;
+                otherHalf.transform.SetLocalPositionAndRotation(torso.transform.localPosition,torso.transform.localRotation);
+            }
+            else if (otherHalf != null) otherHalf.enabled = false;
+            return true;
         }
 
         private void UpdateCasterMotion(int sector, Vector2 direction)
@@ -386,6 +498,18 @@ namespace Lind.CapeHero
 
         private void OnDestroy()
         {
+            foreach (var cut in pieces.Values)
+            {
+                Destroy(cut.top);
+                Destroy(cut.legs);
+            }
+            if (torso != null) Destroy(torso.gameObject);
+            if (otherHalf != null) Destroy(otherHalf.gameObject);
+            if (casterHead != null)
+            {
+                Destroy(casterHead.sprite);
+                Destroy(casterHead.gameObject);
+            }
             if (casterFlame != null) Destroy(casterFlame.gameObject);
             if (flameSprite != null) Destroy(flameSprite);
             if (flameTexture != null) Destroy(flameTexture);
@@ -415,6 +539,7 @@ namespace Lind.CapeHero
 
         private void OnDisable()
         {
+            HidePose();
             if (body == null) return;
             if (casterFlame != null) casterFlame.enabled = false;
 
@@ -422,10 +547,10 @@ namespace Lind.CapeHero
             idleWeight = 0f;
             idleTime = 0f;
             movementPhase = 0f;
-            transform.localPosition = restingPosition;
+            transform.localPosition = basePosition;
             transform.localRotation = restingRotation;
             body.flipX = restingFlip;
-            transform.localScale = restingScale;
+            transform.localScale = baseScale;
         }
     }
 }

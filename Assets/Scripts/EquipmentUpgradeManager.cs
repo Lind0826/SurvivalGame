@@ -2,6 +2,7 @@ using UnityEngine;
 
 public struct EquipmentStatBonus
 {
+    public float criticalDamage;
     public float attackTime;
     public float attackDamage;
     public float attackKnockback;
@@ -155,27 +156,19 @@ public class EquipmentUpgradeManager : MonoBehaviour
     public static int GetRequiredSpiritCount(int currentLevel) =>
         currentLevel >= 0 && currentLevel < MaxEnhanceLevel ? currentLevel + 1 : 0;
 
+    private static readonly int[] Costs = { 0,1000,2000,3000,5000,8000,12000,20000,30000 };
+    private static readonly int[] Chances = { 100,100,100,90,80,70,60,50,40 };
+    public static int Cost(int level) => level >= 0 && level < Costs.Length ? Costs[level] : 0;
+    public static int Chance(int level) => level >= 0 && level < Chances.Length ? Chances[level] : 0;
+
     public bool EnhanceItem(EquippedItem item)
     {
-        if (item == null) return false;
-
-        int required = GetRequiredSpiritCount(item.enhanceLevel);
-        var spirits = SpiritRewardManager.Instance;
-        if (required == 0 || spirits == null || !spirits.TrySpendSpirits(item.element, required))
-            return false;
-
+        if (item == null || Chance(item.enhanceLevel) == 0) return false;
+        int level = item.enhanceLevel;
+        var wallet = SpiritRewardManager.Instance;
+        if (!wallet || !wallet.TryPay(Cost(level),item.element,GetRequiredSpiritCount(level))) return false;
+        if (Random.Range(0,100) >= Chance(level)) return false;
         item.enhanceLevel++;
-        Debug.Log($"강화 성공! {item.itemName} +{item.enhanceLevel} ({SpiritRewardManager.GetName(item.element)} 정령 {required}개 사용)");
         return true;
-    }
-
-    [ContextMenu("테스트 정령 800개 지급")]
-    public void GiveTestSpiritCards()
-    {
-        var spirits = SpiritRewardManager.Instance;
-        if (spirits == null) return;
-
-        for (int i = (int)SpiritRewardManager.FirstElement; i <= (int)SpiritRewardManager.LastElement; i++)
-            spirits.GrantSpirits((ElementType)i, 200);
     }
 }

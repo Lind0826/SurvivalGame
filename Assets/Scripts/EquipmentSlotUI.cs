@@ -107,7 +107,6 @@ public class EquipmentSlotUI : MonoBehaviour
         itemImage.enabled = itemImage.sprite != null;
     }
 
-
     // 슬롯 클릭 시 장비 해제
     private void UnequipSlot()
     {
@@ -121,8 +120,6 @@ public class EquipmentSlotUI : MonoBehaviour
 
         if (success)
         {
-            Debug.Log("장비 해제 완료: " + slotType);
-
             if (inventoryUI != null)
             {
                 inventoryUI.RefreshAfterUnequip();

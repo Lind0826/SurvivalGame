@@ -86,7 +86,9 @@ public class EquipmentCard
         magicAttackType = attackType;
     }
 
-    public EquipmentStatBonus GetBonus() =>
+    public GearOption option;
+    public EquipmentStatBonus GetBonus() => option.Apply(BaseBonus(), enhanceLevel);
+    public EquipmentStatBonus BaseBonus() =>
         slotType == EquipmentSlotType.MagicCircle
             ? EquipmentUpgradeManager.GetMagicCircleBonus(element, enhanceLevel)
             : EquipmentUpgradeManager.GetEquipmentBonus(equipmentType, element, enhanceLevel);
@@ -96,15 +98,16 @@ public class EquipmentCard
     // 강화가 반영된 구체 지름
     public float GetProjectileSize()
     {
-        return projectileSize *
-            (1f + sizeGrowth * enhanceLevel);
+        if (enhanceLevel <= 0) return projectileSize;
+        float maxDiameter = projectileSize * (1f + sizeGrowth * 9f) * .8f;
+        return maxDiameter * Mathf.Lerp(.5f, 1f, Mathf.InverseLerp(1, 9, enhanceLevel));
     }
 
     // 강화가 반영된 광역 공격 반경
     public float GetAreaRadius()
     {
-        return areaRadius *
-            (1f + sizeGrowth * enhanceLevel);
+        if (enhanceLevel <= 0) return areaRadius;
+        return areaRadius * (1f + sizeGrowth * enhanceLevel) * .5f;
     }
 }
 
@@ -120,11 +123,8 @@ public class EquipmentCardManager : MonoBehaviour
     public EquipmentCard[] EquippedCards { get; private set; }
         = new EquipmentCard[3];
 
-
     private void Awake()
     {
-        Debug.Log("EquipmentCardManager Awake 실행");
-
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
@@ -136,10 +136,7 @@ public class EquipmentCardManager : MonoBehaviour
 
         // 장비 이미지 불러오기
         LoadEquipmentSprites();
-
-        Debug.Log("매니저 Instance 등록 결과: " + (Instance != null));
     }
-
 
     // 장비 이미지 보관
     private Dictionary<string, Sprite[]> equipmentSprites =
@@ -171,14 +168,10 @@ public class EquipmentCardManager : MonoBehaviour
             Sprite[] sprites = Resources.LoadAll<Sprite>(folder + equipmentName);
 
             equipmentSprites[equipmentName] = sprites;
-
-            Debug.Log(
-                $"{equipmentName} 이미지 로드 완료: {sprites.Length}개"
-            );
         }
     }
 
-    private Sprite GetEquipmentSprite(EquipmentCard card)
+    public Sprite GetEquipmentSprite(EquipmentCard card)
     {
         if (card == null) return null;
 
@@ -250,8 +243,6 @@ public class EquipmentCardManager : MonoBehaviour
         return null;
     }
 
-
-
     // 장비 카드 지급
 
     public void AddEquipmentCard(EquipmentCard card)
@@ -263,8 +254,6 @@ public class EquipmentCardManager : MonoBehaviour
 
         OwnedEquipmentCards.Add(card);
 
-        Debug.Log($"장비 카드 획득: {card.itemName}");
-
         if (card.icon == null)
         {
             Debug.LogWarning(
@@ -272,7 +261,6 @@ public class EquipmentCardManager : MonoBehaviour
             );
         }
     }
-
 
     // 장비 장착
     public bool EquipCard(EquipmentCard card)
@@ -295,8 +283,6 @@ public class EquipmentCardManager : MonoBehaviour
         ApplyToExistingEquipmentSystem(slotIndex, card);
         RefreshLobbyEquipment();
 
-        Debug.Log($"장비 장착 및 교체: {card.itemName}");
-
         return true;
     }
 
@@ -306,8 +292,6 @@ public class EquipmentCardManager : MonoBehaviour
     {
         if (slotIndex < 0 || slotIndex >= 3) return false;
         if (EquippedCards[slotIndex] == null) return false;
-
-        Debug.Log($"장비 해제: {EquippedCards[slotIndex].itemName}");
 
         EquippedCards[slotIndex] = null;
 
@@ -433,137 +417,48 @@ public class EquipmentCardManager : MonoBehaviour
             RefreshLobbyEquipment();
         }
 
-        Debug.Log(
-            $"장비 카드 강화 완료: {card.itemName} +{card.enhanceLevel}"
-        );
-
         return true;
     }
 
-    // 테스트 장비 카드 지급
+    public const int FusionSpirits = 10;
+    public static int Price(EquipmentType type) => type == EquipmentType.None ? 10000 : 5000;
 
-    // 테스트 장비 카드 지급
-    [ContextMenu("테스트 장비 카드 지급")]
-    public void GiveTestEquipmentCards()
+    public static EquipmentCard Product(EquipmentType type, ElementType element)
     {
-        // 기존 테스트 장비 4장
-        AddEquipmentCard(new EquipmentCard(
-            "불꽃 검",
-            EquipmentSlotType.Weapon,
-            ElementType.Fire,
-            subType: EquipmentType.Sword
-        ));
-
-        AddEquipmentCard(new EquipmentCard(
-            "물결 갑옷",
-            EquipmentSlotType.Armor,
-            ElementType.Water,
-            subType: EquipmentType.Armor
-        ));
-
-        // 불 속성 - 전방 구체 발사형
-        AddEquipmentCard(new EquipmentCard(
-            "화염 마법진",
-            EquipmentSlotType.MagicCircle,
-            ElementType.Fire,
-            attackType: MagicAttackType.Projectile
-        ));
-
-        // 물 속성 - 자기 중심 광역형
-        AddEquipmentCard(new EquipmentCard(
-            "물결 마법진",
-            EquipmentSlotType.MagicCircle,
-            ElementType.Water,
-            attackType: MagicAttackType.Area
-        ));
-
-        // 바람 속성 - 전방 구체 발사형
-        AddEquipmentCard(new EquipmentCard(
-            "바람 마법진",
-            EquipmentSlotType.MagicCircle,
-            ElementType.Wind,
-            attackType: MagicAttackType.Projectile
-        ));
-
-        // 흙 속성 - 자기 중심 광역형
-        AddEquipmentCard(new EquipmentCard(
-            "대지 마법진",
-            EquipmentSlotType.MagicCircle,
-            ElementType.Earth,
-            attackType: MagicAttackType.Area
-        ));
-
-        AddEquipmentCard(new EquipmentCard(
-            "대지의 도끼",
-            EquipmentSlotType.Weapon,
-            ElementType.Earth,
-            subType: EquipmentType.Axe
-        ));
-
-        // 추가 테스트 장비 5장
-        AddEquipmentCard(new EquipmentCard(
-            "화염 지팡이",
-            EquipmentSlotType.Weapon,
-            ElementType.Fire,
-            subType: EquipmentType.Staff
-        ));
-
-        AddEquipmentCard(new EquipmentCard(
-            "바람깃 활",
-            EquipmentSlotType.Weapon,
-            ElementType.Wind,
-            subType: EquipmentType.Bow
-        ));
-
-        AddEquipmentCard(new EquipmentCard(
-            "파도 방패",
-            EquipmentSlotType.Armor,
-            ElementType.Water,
-            subType: EquipmentType.Shield
-        ));
-
-        AddEquipmentCard(new EquipmentCard(
-            "대지 펜던트",
-            EquipmentSlotType.Armor,
-            ElementType.Earth,
-            subType: EquipmentType.Pendant
-        ));
-
-        AddEquipmentCard(new EquipmentCard(
-            "질풍의 신발",
-            EquipmentSlotType.Armor,
-            ElementType.Wind,
-            subType: EquipmentType.Boots
-        ));
-
-        // 기존 카드 이름을 유지하면서 각 장비의 나머지 속성도 지급한다.
-        var variants = new (EquipmentType type, string name, EquipmentSlotType slot)[]
-        {
-            (EquipmentType.Sword, "검", EquipmentSlotType.Weapon),
-            (EquipmentType.Axe, "도끼", EquipmentSlotType.Weapon),
-            (EquipmentType.Staff, "지팡이", EquipmentSlotType.Weapon),
-            (EquipmentType.Bow, "활", EquipmentSlotType.Weapon),
-            (EquipmentType.Shield, "방패", EquipmentSlotType.Armor),
-            (EquipmentType.Armor, "갑옷", EquipmentSlotType.Armor),
-            (EquipmentType.Pendant, "펜던트", EquipmentSlotType.Armor),
-            (EquipmentType.Boots, "부츠", EquipmentSlotType.Armor)
+        string name = type switch {
+            EquipmentType.Sword => "검", EquipmentType.Axe => "도끼", EquipmentType.Staff => "지팡이",
+            EquipmentType.Bow => "활", EquipmentType.Armor => "갑옷", EquipmentType.Shield => "방패",
+            EquipmentType.Pendant => "펜던트", EquipmentType.Boots => "신발", _ => "마법진"
         };
-
-        foreach (var (type, name, slot) in variants)
-        {
-            for (int i = (int)SpiritRewardManager.FirstElement; i <= (int)SpiritRewardManager.LastElement; i++)
-            {
-                var element = (ElementType)i;
-                if (OwnedEquipmentCards.Exists(card => card.equipmentType == type && card.element == element))
-                    continue;
-
-                AddEquipmentCard(new EquipmentCard(
-                    $"{SpiritRewardManager.GetName(element)} {name}", slot, element, subType: type
-                ));
-            }
-        }
-
-        Debug.Log("4속성 테스트 장비 지급 완료");
+        var slot = type == EquipmentType.None ? EquipmentSlotType.MagicCircle :
+            (int)type <= (int)EquipmentType.Bow ? EquipmentSlotType.Weapon : EquipmentSlotType.Armor;
+        var attack = element is ElementType.Water or ElementType.Earth ? MagicAttackType.Area : MagicAttackType.Projectile;
+        return new EquipmentCard($"{SpiritRewardManager.GetName(element)} {name}", slot, element, 1,
+            subType:type, attackType:attack);
     }
 
+    public bool Buy(EquipmentType type, ElementType element)
+    {
+        if ((uint)type > (uint)EquipmentType.Boots || (int)element < 1 || (int)element > 4 ||
+            GameFlowManager.Instance?.currentState != GameFlowManager.FlowState.Room ||
+            !SpiritRewardManager.Instance.TryPay(Price(type))) return false;
+        AddEquipmentCard(Product(type,element));
+        return true;
+    }
+
+    public bool IsMaterial(EquipmentCard target, EquipmentCard material) =>
+        target != null && material != null && target.slotType != EquipmentSlotType.MagicCircle &&
+        target.equipmentType != EquipmentType.None && material.slotType == EquipmentSlotType.MagicCircle &&
+        target.element == material.element && !IsEquipped(material);
+
+    public bool Fuse(EquipmentCard target, EquipmentCard material)
+    {
+        if (!IsMaterial(target, material) || !OwnedEquipmentCards.Contains(target) ||
+            !OwnedEquipmentCards.Contains(material) ||
+            !SpiritRewardManager.Instance.TryPay(0,target.element,FusionSpirits)) return false;
+        OwnedEquipmentCards.Remove(material);
+        target.option = GearOption.Roll(target.equipmentType);
+        if (IsEquipped(target)) ApplyToExistingEquipmentSystem((int)target.slotType,target);
+        return true;
+    }
 }

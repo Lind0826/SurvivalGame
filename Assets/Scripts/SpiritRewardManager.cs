@@ -12,6 +12,26 @@ public class SpiritRewardManager : MonoBehaviour
     private readonly int[] pending = new int[(int)LastElement + 1];
 
     public event Action InventoryChanged;
+    public int Gold { get; private set; } = 1000000;
+    public int MatchGold { get; private set; }
+    public void BeginRewards() => MatchGold = 0;
+
+    public void AwardGold(int amount)
+    {
+        if (amount <= 0 || GameFlowManager.Instance?.currentState != GameFlowManager.FlowState.Playing) return;
+        Gold += amount;
+        MatchGold += amount;
+        InventoryChanged?.Invoke();
+    }
+
+    public bool TryPay(int gold, ElementType element = ElementType.None, int spirits = 0)
+    {
+        if (gold < 0 || spirits < 0 || Gold < gold || GetCount(element) < spirits) return false;
+        Gold -= gold;
+        if (spirits > 0) owned[(int)element] -= spirits;
+        InventoryChanged?.Invoke();
+        return true;
+    }
 
     public int TotalOwned =>
         GetCount(ElementType.Fire) + GetCount(ElementType.Water) +
@@ -26,6 +46,7 @@ public class SpiritRewardManager : MonoBehaviour
         }
 
         Instance = this;
+        for (int i = (int)FirstElement; i <= (int)LastElement; i++) owned[i] = 1000;
         DontDestroyOnLoad(gameObject);
     }
 
@@ -47,23 +68,6 @@ public class SpiritRewardManager : MonoBehaviour
     {
         if (IsSpiritElement(element) && count > 0)
             pending[(int)element] += count;
-    }
-
-    public void GrantSpirits(ElementType element, int count)
-    {
-        if (!IsSpiritElement(element) || count <= 0) return;
-
-        owned[(int)element] += count;
-        InventoryChanged?.Invoke();
-    }
-
-    public bool TrySpendSpirits(ElementType element, int count)
-    {
-        if (count <= 0 || GetCount(element) < count) return false;
-
-        owned[(int)element] -= count;
-        InventoryChanged?.Invoke();
-        return true;
     }
 
     public void ClaimPendingSpirits()

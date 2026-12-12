@@ -51,6 +51,14 @@ public sealed class LobbyCharacterSeats : MonoBehaviour
 
     [SerializeField, Range(-.5f, .5f)]
     private float characterOffsetY = 0f;
+    [Header("플레이어 검사 개별 위치 보정")]
+    [SerializeField, Range(-.5f, .5f)] private float playerSwordsmanOffsetX = 0f;
+    [SerializeField, Range(-.5f, .5f)] private float playerSwordsmanOffsetY = 0f;
+
+    [Header("플레이어 화염술사 개별 위치 보정")]
+    [SerializeField, Range(-.5f, .5f)] private float playerFireCasterOffsetX = 0f;
+    [SerializeField, Range(-.5f, .5f)] private float playerFireCasterOffsetY = 0f;
+
     [Header("상대 팀 캐릭터 위치 보정")]
     [SerializeField, Range(-.5f, .5f)]
     private float enemyCharacterOffsetX = 0f;
@@ -209,6 +217,7 @@ public sealed class LobbyCharacterSeats : MonoBehaviour
         localCharacter = flow.selectedCharacter;
 
         Show(0, "나", localCharacter, null);
+        RefreshLayout();
     }
 
     private void RefreshEnemies()
@@ -566,6 +575,14 @@ public sealed class LobbyCharacterSeats : MonoBehaviour
             float offsetX = isAlly ? 0f : enemyCharacterOffsetX;
             float offsetY = characterOffsetY +
                 (isAlly ? 0f : enemyCharacterOffsetY);
+
+            // 내 캐릭터만 직업별 위치 보정
+            if (i == 0)
+            {
+                bool isSwordsman = localCharacter == GameFlowManager.SwordsmanName;
+                offsetX += isSwordsman ? playerSwordsmanOffsetX : playerFireCasterOffsetX;
+                offsetY += isSwordsman ? playerSwordsmanOffsetY : playerFireCasterOffsetY;
+            }
 
             // 도플갱어 좌석 순서: 검사, 화염술사, 검사, 화염술사
             if (!isAlly && string.IsNullOrEmpty(memberIds[i]))

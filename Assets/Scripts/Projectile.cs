@@ -10,6 +10,18 @@ public class Projectile : MonoBehaviour
     [SerializeField, Min(0f)] private float enemyArrowKnockbackForce = 5f;
 
     private GameObject owner;
+    private bool fromBot;
+    private ElementType impactElement;
+    private int impactLevel;
+    private float extraCritical;
+
+    public void SetWeaponImpact(EquipmentCard weapon)
+    {
+        impactElement = weapon?.element ?? ElementType.None;
+        impactLevel = weapon?.enhanceLevel ?? 0;
+        extraCritical = weapon?.equipmentType is EquipmentType.Staff or EquipmentType.Bow
+            ? weapon.GetBonus().criticalDamage : 0f;
+    }
     private Rigidbody2D rb;
     private bool targetsPlayerOnly;
     private Transform spinningDagger;
@@ -58,6 +70,7 @@ public class Projectile : MonoBehaviour
         float knockback = 0f)
     {
         owner = shooter;
+        fromBot = shooter != null && shooter.TryGetComponent<EnemyBotController>(out _);
 
         if (customDamage > 0f)
             damage = customDamage;
@@ -74,12 +87,43 @@ public class Projectile : MonoBehaviour
         float slowDur)
     {
         owner = shooter;
+        fromBot = shooter != null && shooter.TryGetComponent<EnemyBotController>(out _);
         damage = magicDamage;
         knockbackForce = knockback;
         slowMultiplier = slowMul;
         slowDuration = slowDur;
     }
+    // 마법사 도플갱어 전용 화염구
+    public void InitEnemyFireball(
+        GameObject shooter,
+        float fireballDamage,
+        Vector2 velocity,
+        Vector3 handPosition,
+        float lifeTime = 2f)
+    {
+        // 공격력 및 발사자 설정
+        Init(shooter, fireballDamage, 0f);
 
+        // 플레이어만 공격 대상으로 지정
+        targetsPlayerOnly = true;
+
+        // 기존 화염구 애니메이션 재사용
+        UseCasterFireball(handPosition);
+
+        // 투사체 이동 설정
+        if (rb != null)
+        {
+            rb.gravityScale = 0f;
+
+            rb.collisionDetectionMode =
+                CollisionDetectionMode2D.Continuous;
+
+            rb.linearVelocity = velocity;
+        }
+
+        // 일정 시간이 지나면 제거
+        Destroy(gameObject, lifeTime);
+    }
     public void InitEnemyArrow(
         GameObject shooter,
         float arrowDamage,
@@ -185,6 +229,7 @@ public class Projectile : MonoBehaviour
     private void OnTriggerEnter2D(Collider2D other)
     {
         // 발사한 본인에게는 맞지 않음
+        if (fromBot && other.GetComponentInParent<EnemyBotController>() != null) return;
         if (owner != null && other.gameObject == owner)
             return;
 
@@ -215,24 +260,26 @@ public class Projectile : MonoBehaviour
             return;
         }
 
-        // 기존 플레이어 투사체 공격
-        if (other.TryGetComponent<EnemyBotController>(out var bot))
+        // Snapshot the contact before damage can deactivate the target.
+        Vector2 contact = other.ClosestPoint(transform.position);
+        bool showImpact;
+        if (other.TryGetComponent<CombatActor>(out var player))
         {
-            bot.TakeDamage(damage);
-        }
-        else if (other.TryGetComponent<PlayerController>(out var player))
-        {
-            player.TakeDamage(damage, isRanged: true);
+            showImpact = !player.IsInvulnerable && player.HealthRatio > 0f;
+            player.TakeDamage(damage, true, extraCritical);
         }
         else if (other.TryGetComponent<FieldDropObject>(out var dropObj))
         {
-            dropObj.TakeDamage(damage);
+            showImpact = dropObj.HealthRatio > 0f;
+            dropObj.TakeDamage(damage, extraCritical);
         }
         else
         {
             return;
         }
 
+        if (impactLevel > 0 && showImpact)
+            CircleCastFx.WeaponHit(contact, impactElement, impactLevel);
         ApplyStatus(other);
 
         Destroy(gameObject);
@@ -254,7 +301,7 @@ public class Projectile : MonoBehaviour
 
         if (knockbackForce > 0f)
         {
-            if (receiver is PlayerController player)
+            if (receiver is CombatActor player)
             {
                 player.ApplyKnockback(
                     dir,

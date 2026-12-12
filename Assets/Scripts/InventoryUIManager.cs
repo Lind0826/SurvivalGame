@@ -12,6 +12,6 @@ public class InventoryUIManager : MonoBehaviour
 
     public void CloseInventory()
     {
-        inventoryPanel.SetActive(false);
+        inventoryPanel.SetActive(false);    
     }
 }

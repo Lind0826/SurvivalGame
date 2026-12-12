@@ -1,216 +1,204 @@
 using UnityEngine;
 
-[RequireComponent(typeof(Rigidbody2D))]
-public class EnemyBotController : MonoBehaviour, IStatusReceivable, IResettable
+public sealed class EnemyBotController : CombatActor
 {
-    public enum BotState { Idle, Chase, Attack }
+    public enum BotType { Swordsman, FireCaster }
+    public enum Difficulty { Easy, Normal, Hard }
+    private enum Tactic { Close, Shoot, Circle, Flank }
 
-    [Header("추적 및 공격")]
-    [SerializeField] private Transform target;
-    [SerializeField] private float detectRange = 8f;
-    [SerializeField] private float attackRange = 1.3f;
-    [SerializeField] private float moveSpeed = 4.2f;
-    [SerializeField] private float attackDamage = 12f;
-    [SerializeField] private float attackCooldown = 1.0f;
+    [SerializeField] private BotType botType;
+    public BotType CharacterType => botType;
+    public override bool IsSwordsman => botType == BotType.Swordsman;
+    private readonly EquipmentCard[] cards = new EquipmentCard[3];
+    public override EquipmentCard Card(EquipmentSlotType slot) => cards[(int)slot];
 
-    [Header("공격 간격 편차 (봇마다 조금씩 다르게)")]
-    [SerializeField] private float attackCooldownVariance = 0.25f;  // 공격 주기를 ±25% 범위에서 봇마다 랜덤
-    [SerializeField] private float firstAttackDelayMax = 0.8f;      // 판 시작 직후 첫 공격까지 0~이 값(초) 사이로 랜덤 대기
+    private PlayerController target;
+    private Difficulty difficulty;
+    private Tactic tactic;
+    private float nextDecision, reactAt, side;
+    private bool reacting, running;
+    private int lastThreat;
+    private int observedAttack;
+    private float readyAt, attackError, preferredDistance;
+    private AttackSpacing spacing;
+    private Settings settings;
 
-    [Header("공격 전조 (플레이어가 피격 직전에 회피를 입력할 시간)")]
-    [SerializeField] private float attackWindup = 0.35f;
-    [SerializeField] private Color telegraphColor = new Color(1f, 0.85f, 0.2f);
-
-    [Header("체력")]
-    [SerializeField] private float maxHp = 80f;
-
-    private const float KnockbackDuration = 0.2f;
-
-    private Rigidbody2D rb;
-    private SpriteRenderer sr;
-    private Color baseColor = Color.white;
-    private BotState state = BotState.Idle;
-    private float currentHp;
-    private float attackTimer;
-    private float currentAttackCooldown;
-    private Vector3 startPosition;
-
-    private bool isWindingUp;
-    private float windupTimer;
-
-    private Vector2 knockbackVelocity;
-    private float knockbackTimer;
-    private float slowMultiplier = 1f;
-    private float slowTimer;
-    private float SlowMul => slowTimer > 0f ? slowMultiplier : 1f;
-
-    private void Awake()
+    // One per match. Only starts are spaced; movement and defenses remain independent.
+    public sealed class AttackSpacing
     {
-        rb = GetComponent<Rigidbody2D>();
-        startPosition = transform.position;
-        sr = GetComponentInChildren<SpriteRenderer>();
-        if (sr != null) baseColor = sr.color;
-        currentHp = maxHp;
-        RollAttackTiming();
-
-        if (target == null)
+        private float next;
+        public bool TryStart(float gap)
         {
-            GameObject p = GameObject.Find("Player");
-            if (p != null) target = p.transform;
+            if (Time.time < next) return false;
+            next = Time.time + gap;
+            return true;
         }
     }
 
-    // 새 판 시작 시 GameFlowManager가 호출: 체력·타이머·위치를 처음 상태로 되돌린다
-    public void ResetState()
+    private struct Settings
     {
-        currentHp = maxHp;
-        state = BotState.Idle;
-        RollAttackTiming();
+        public float hp, damage, interval, sprint, guard, dodge, error;
+        public float castWeight, runChance, hesitate, gap;
+        public Vector2 reaction, recovery;
 
-        isWindingUp = false;
-        windupTimer = 0f;
-        SetTelegraph(false);
-
-        knockbackTimer = 0f;
-        slowTimer = 0f;
-        slowMultiplier = 1f;
-
-        transform.position = startPosition;
-        rb.position = startPosition;
-        rb.linearVelocity = Vector2.zero;
+        public static Settings For(Difficulty level) => level switch
+        {
+            Difficulty.Easy => new Settings {
+                hp=70, damage=.6f, interval=2, sprint=.75f, guard=.15f, dodge=.1f, error=20,
+                reaction=new Vector2(.6f,1f), recovery=new Vector2(.5f,1f),
+                castWeight=.75f, runChance=.25f, hesitate=.3f, gap=.85f },
+            Difficulty.Hard => new Settings {
+                hp=100, damage=1, interval=1, sprint=1, guard=.7f, dodge=.6f, error=3,
+                reaction=new Vector2(.15f,.25f), recovery=Vector2.zero,
+                castWeight=4, runChance=.78f, hesitate=0, gap=.12f },
+            _ => new Settings {
+                hp=100, damage=.85f, interval=1.4f, sprint=.9f, guard=.4f, dodge=.3f, error=10,
+                reaction=new Vector2(.3f,.5f), recovery=new Vector2(.2f,.4f),
+                castWeight=2, runChance=.55f, hesitate=.1f, gap=.42f }
+        };
     }
 
-    private void Update()
+    private static float Sample(Vector2 range) => Random.Range(range.x,range.y);
+
+    public void Initialize(PlayerController player, Difficulty level, int index, AttackSpacing shared)
     {
-        if (GameFlowManager.Instance != null && GameFlowManager.Instance.currentState != GameFlowManager.FlowState.Playing)
-            return;
-        if (currentHp <= 0f || target == null) return;
+        target = player;
+        difficulty = level;
+        settings = Settings.For(level);
+        spacing = shared;
+        lastThreat = player.AttackSequence;
+        ElementType element = (ElementType)Random.Range((int)ElementType.Fire, (int)ElementType.Earth + 1);
+        Equip(EquipmentSlotType.Weapon, (EquipmentType)Random.Range((int)EquipmentType.Sword, (int)EquipmentType.Bow + 1), element);
+        Equip(EquipmentSlotType.Armor, (EquipmentType)Random.Range((int)EquipmentType.Armor, (int)EquipmentType.Boots + 1), element);
+        Equip(EquipmentSlotType.MagicCircle, EquipmentType.None, element);
+        CopyTuning(player,settings.hp,settings.damage,settings.interval,settings.sprint);
+        Card(EquipmentSlotType.MagicCircle).baseDamage *= settings.damage;
+        gameObject.AddComponent<OrbitEquipmentDisplay>().BindBot(this);
+        tactic = Tactic.Flank;
+        side = index % 2 == 0 ? 1 : -1;
+        preferredDistance = IsSwordsman ? 2f : 5f;
+        nextDecision = readyAt = Time.time + index * .12f + Sample(settings.reaction);
+    }
 
-        if (attackTimer > 0f) attackTimer -= Time.deltaTime;
-        if (slowTimer > 0f) slowTimer -= Time.deltaTime;
-
-        float dist = Vector2.Distance(transform.position, target.position);
-
-        // 공격 전조 진행 중: 멈춰서 준비하다가 끝나면 타격
-        if (isWindingUp)
+    private void Equip(EquipmentSlotType slot, EquipmentType type, ElementType element)
+    {
+        int level = difficulty switch
         {
-            state = BotState.Attack;
-            windupTimer -= Time.deltaTime;
-            if (windupTimer <= 0f)
+            Difficulty.Easy => Random.Range(1, 4),
+            Difficulty.Hard => 7,
+            _ => Random.Range(4, 6)
+        };
+        var attack = element is ElementType.Water or ElementType.Earth
+            ? MagicAttackType.Area : MagicAttackType.Projectile;
+        cards[(int)slot] = new EquipmentCard($"{element} {slot}", slot, element, level,
+            subType: type, attackType: attack);
+    }
+
+    private void Decide(float distance, EquipmentCard circle)
+    {
+        // Reconsider after each release or a short movement commitment.
+        float close = IsSwordsman ? 5f : 2f;
+        float shoot = CanShoot && distance <= ShotReach ? (IsSwordsman ? 2f : 5f) : 0f;
+        float cast = CanCast(circle) ? settings.castWeight : 0f;
+        if (tactic == Tactic.Shoot) shoot = 0f;
+        if (tactic == Tactic.Close) close *= .4f;
+        if (tactic == Tactic.Circle) cast = 0f;
+        float roll = Random.value * (close + shoot + cast + 1f);
+        tactic = roll < close ? Tactic.Close :
+            roll < close + shoot ? Tactic.Shoot :
+            roll < close + shoot + cast ? Tactic.Circle : Tactic.Flank;
+        side = Random.value < .5f ? -1 : 1;
+        running = Random.value < settings.runChance;
+        preferredDistance = IsSwordsman ? 2f : difficulty == Difficulty.Easy ? Random.Range(2f,7f) : 5f;
+        nextDecision = Time.time + Random.Range(1.1f, 2.3f);
+    }
+
+    private bool RespondToThreat(Vector2 offset)
+    {
+        if (lastThreat != target.AttackSequence)
+        {
+            lastThreat = target.AttackSequence;
+            float chance = IsSwordsman ? settings.guard : settings.dodge;
+            reacting = target.TryImpactTime(offset, out float impact) && Random.value < chance;
+            float lead = IsSwordsman ? .2f : .09f;
+            reactAt = Time.time + Mathf.Max(Sample(settings.reaction), impact - lead);
+        }
+        if (!reacting || Time.time < reactAt) return false;
+        reacting = false;
+        return Time.time < reactAt + .25f;
+    }
+
+    protected override void AimAtRelease()
+    {
+        if (difficulty == Difficulty.Hard && target != null)
+            Face(Quaternion.Euler(0,0,attackError) * (target.transform.position - transform.position));
+    }
+
+    private static Vector2 EightWay(Vector2 v)
+    {
+        float angle = Mathf.Round(Mathf.Atan2(v.y, v.x) / (Mathf.PI / 4)) * (Mathf.PI / 4);
+        return new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+    }
+
+    protected override Command ReadCommand()
+    {
+        if (target == null || target.HealthRatio <= 0) return default;
+        Vector2 delta = target.transform.position - transform.position;
+        float distance = delta.magnitude;
+        Vector2 toward = distance > .001f ? delta.normalized : SprintDirection;
+        if (InAttack) return new Command { aim = SprintDirection };
+        // Start recovery only once the actual animation or cast has finished.
+        if (observedAttack != AttackSequence)
+        {
+            observedAttack = AttackSequence;
+            readyAt = Time.time + Sample(settings.recovery);
+            nextDecision = Time.time;
+        }
+        if (RespondToThreat(-toward * distance)) return new Command { aim = toward, defend = true };
+
+        var circle = Card(EquipmentSlotType.MagicCircle);
+        if (Time.time >= nextDecision) Decide(distance, circle);
+        float castReach = circle.magicAttackType == MagicAttackType.Area
+            ? circle.GetAreaRadius() * .8f
+            : circle.projectileSpeed * (1 + circle.GetBonus().projectileSpeed) * 2f;
+        Command cmd = new Command { aim = toward };
+        cmd.magic = tactic == Tactic.Circle && distance <= castReach && CanCast(circle);
+        cmd.melee = tactic == Tactic.Close && distance <= CloseReach && CanPunch;
+        cmd.ranged = tactic == Tactic.Shoot && distance <= ShotReach && CanShoot;
+        if (reacting && reactAt - Time.time < .4f)
+            return new Command { aim = toward };
+        if (cmd.magic || cmd.melee || cmd.ranged)
+        {
+            if (Time.time >= readyAt)
             {
-                isWindingUp = false;
-                SetTelegraph(false);
-                if (dist <= attackRange * 1.3f && target.TryGetComponent<PlayerController>(out var hitPlayer))
+                if (Random.value < settings.hesitate)
                 {
-                    hitPlayer.TakeDamage(attackDamage);
+                    tactic = Tactic.Flank;
+                    running = false;
+                    nextDecision = readyAt = Time.time + Sample(settings.reaction);
                 }
-                Debug.Log("AI 봇 공격!");
+                else if (spacing.TryStart(settings.gap))
+                {
+                    attackError = Random.Range(-settings.error,settings.error);
+                    cmd.aim = Quaternion.Euler(0,0,attackError) * toward;
+                    return cmd;
+                }
+                else readyAt = Time.time + Sample(settings.reaction);
             }
-            return;
+            cmd = default;
+            tactic = Tactic.Flank;
+            nextDecision = readyAt;
         }
 
-        if (dist <= attackRange)
-        {
-            state = BotState.Attack;
-            if (attackTimer <= 0f)
-            {
-                attackTimer = currentAttackCooldown;
-                isWindingUp = true;
-                windupTimer = attackWindup;
-                SetTelegraph(true);
-            }
-        }
-        else if (dist <= detectRange)
-        {
-            state = BotState.Chase;
-        }
-        else
-        {
-            state = BotState.Idle;
-        }
-    }
-
-    private void FixedUpdate()
-    {
-        if (currentHp <= 0f || target == null)
-        {
-            rb.linearVelocity = Vector2.zero;
-            return;
-        }
-
-        // 넉백 중에는 추적 이동보다 넉백이 우선
-        if (knockbackTimer > 0f)
-        {
-            rb.linearVelocity = knockbackVelocity;
-            knockbackTimer -= Time.fixedDeltaTime;
-            return;
-        }
-
-        if (state == BotState.Chase)
-        {
-            Vector2 dir = ((Vector2)target.position - (Vector2)transform.position).normalized;
-            rb.linearVelocity = dir * moveSpeed * SlowMul;
-        }
-        else
-        {
-            rb.linearVelocity = Vector2.zero;
-        }
-    }
-
-    public void TakeDamage(float amount)
-    {
-        if (currentHp <= 0f) return;
-
-        currentHp = Mathf.Max(0f, currentHp - amount);
-        Debug.Log($"봇 피격! 남은 HP: {currentHp}");
-
-        if (currentHp <= 0f)
-        {
-            Debug.Log("AI 봇 KO!");
-            BattleManager.Instance?.OnCharacterKO(false); // 봇 KO -> 플레이어 승리 알림
-            gameObject.SetActive(false);
-        }
-    }
-
-    // 불 속성: 넉백. 맞으면 진행 중이던 공격 전조도 취소된다.
-    public void ApplyKnockback(Vector2 direction, float force)
-    {
-        if (currentHp <= 0f) return;
-        knockbackVelocity = direction.normalized * force;
-        knockbackTimer = KnockbackDuration;
-        CancelWindup();
-    }
-
-    // 물 속성: 둔화
-    public void ApplySlow(float multiplier, float duration)
-    {
-        if (currentHp <= 0f) return;
-        slowMultiplier = Mathf.Clamp(multiplier, 0.1f, 1f);
-        slowTimer = duration;
-    }
-
-    // 이 봇의 공격 주기와 첫 공격 대기 시간을 랜덤으로 정한다 (판 시작마다 다시 정함)
-    private void RollAttackTiming()
-    {
-        currentAttackCooldown = attackCooldown * Random.Range(1f - attackCooldownVariance, 1f + attackCooldownVariance);
-        attackTimer = Random.Range(0f, firstAttackDelayMax);
-    }
-
-    private void CancelWindup()
-    {
-        if (!isWindingUp) return;
-        isWindingUp = false;
-        SetTelegraph(false);
-    }
-
-    private void SetTelegraph(bool on)
-    {
-        if (sr != null) sr.color = on ? telegraphColor : baseColor;
-    }
-
-    private void OnDisable()
-    {
-        isWindingUp = false;
-        if (sr != null) sr.color = baseColor;
+        Vector2 lateral = Vector2.Perpendicular(toward) * side;
+        Vector2 move = toward;
+        if (tactic == Tactic.Flank)
+            move = distance > 7 ? toward + lateral * .75f :
+                distance < preferredDistance ? lateral - toward : lateral;
+        else if (distance < CloseReach)
+            move = IsSwordsman ? lateral : -toward;
+        cmd.move = cmd.aim = EightWay(move);
+        cmd.sprint = running && StaminaRatio > .08f && (distance > 3 || tactic == Tactic.Flank);
+        return cmd;
     }
 }

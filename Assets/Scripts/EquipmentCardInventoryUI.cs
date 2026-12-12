@@ -185,18 +185,11 @@ public class EquipmentCardInventoryUI : MonoBehaviour
         {
             enhancementCostLabel.text = hoveredActionButton != null && hoveredActionButton == enhanceButton
                 ? "강화할 장비를 선택하세요"
-                : string.Empty;
+                : $"{spirits?.Gold:N0} G";
             return;
         }
 
-        int required = EquipmentUpgradeManager.GetRequiredSpiritCount(selectedCard.enhanceLevel);
-        int available = spirits?.GetCount(selectedCard.element) ?? 0;
-        string elementName = SpiritRewardManager.GetName(selectedCard.element);
-        enhancementCostLabel.text = required == 0
-            ? "최대 강화 단계"
-            : $"+{selectedCard.enhanceLevel + 1} 강화 · {elementName} 정령 {required}개 필요 / {available:N0}개 보유";
-        if (required > available)
-            enhancementCostLabel.color = new Color32(255, 162, 130, 255);
+        enhancementCostLabel.text = $"{selectedCard.itemName} +{selectedCard.enhanceLevel}   /   {spirits?.Gold:N0} G";
     }
 
     private void OnDisable()
@@ -205,7 +198,6 @@ public class EquipmentCardInventoryUI : MonoBehaviour
         if (spirits != null)
             spirits.InventoryChanged -= RefreshSpiritMaterials;
     }
-
 
     private void OnEnable()
     {
@@ -226,9 +218,12 @@ public class EquipmentCardInventoryUI : MonoBehaviour
             equipButton.onClick.AddListener(EquipSelectedCard);
 
         if (enhanceButton != null)
-            enhanceButton.onClick.AddListener(EnhanceSelectedCard);
+            enhanceButton.onClick.AddListener(() => {
+                if (selectedCard == null) { enhancementCostLabel.text = "강화할 카드를 먼저 선택하세요"; return; }
+                HideTooltip();
+                GearMarketUI.Instance.OpenForge(this, selectedCard);
+            });
     }
-
 
     private void LateUpdate()
     {
@@ -292,7 +287,6 @@ public class EquipmentCardInventoryUI : MonoBehaviour
             tooltipPanel.position = worldPosition;
         }
     }
-
 
     // 카드 목록 새로고침
     public void RefreshCardList()
@@ -395,8 +389,6 @@ public class EquipmentCardInventoryUI : MonoBehaviour
                 );
             }
         }
-
-        Debug.Log("장비 카드 목록 갱신 완료");
     }
 
     private void AddFallbackGlyph(Transform cardTransform, EquipmentCard card)
@@ -424,8 +416,6 @@ public class EquipmentCardInventoryUI : MonoBehaviour
     {
         selectedCard = card;
 
-        Debug.Log("카드 선택: " + card.itemName);
-
         RefreshCardList();
         UpdateSelectedCardDetails();
     }
@@ -437,17 +427,29 @@ public class EquipmentCardInventoryUI : MonoBehaviour
         RefreshSpiritMaterials();
     }
 
-
     public void ShowTooltip(EquipmentCard hoverCard)
     {
         if (equipmentDetailText == null || tooltipPanel == null || hoverCard == null)
             return;
 
-        EquipmentStatBonus bonus = hoverCard.GetBonus();
+        string detail = DescribeCard(hoverCard);
+        if (hoverCard.slotType != EquipmentSlotType.MagicCircle)
+            detail += "\n<color=#FFD77E><b>합성 특수 스킬</b></color>\n" + hoverCard.option.Describe(hoverCard.enhanceLevel);
+        equipmentDetailText.text = detail;
+        tooltipPanel.gameObject.SetActive(true);
+        tooltipPanel.SetAsLastSibling();
+        float width = tooltipPanel.rect.width - 40f;
+        tooltipPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
+            equipmentDetailText.GetPreferredValues(detail,width,0f).y + 40f);
+    }
+
+    public static string DescribeCard(EquipmentCard hoverCard)
+    {
+        EquipmentStatBonus bonus = hoverCard.BaseBonus();
         bool isMagic = hoverCard.slotType == EquipmentSlotType.MagicCircle;
         string detail =
             $"<b>{hoverCard.itemName}</b>\n" +
-            $"속성: {hoverCard.element}\n" +
+            $"속성: {SpiritRewardManager.GetName(hoverCard.element)}\n" +
             $"강화 단계: +{hoverCard.enhanceLevel} / +{EquipmentUpgradeManager.MaxEnhanceLevel}\n\n";
 
         string Stat(string label, float value) => $"{label}: {value:+0.##%;-0.##%;0%}\n";
@@ -488,29 +490,7 @@ public class EquipmentCardInventoryUI : MonoBehaviour
             };
         }
 
-        equipmentDetailText.text = detail;
-
-        tooltipPanel.gameObject.SetActive(true);
-        tooltipPanel.SetAsLastSibling();
-
-        // 텍스트 길이에 따른 툴팁 높이 계산
-        float textWidth = tooltipPanel.rect.width - 40f;
-
-        Vector2 preferredSize =
-            equipmentDetailText.GetPreferredValues(
-                detail,
-                textWidth,
-                0f
-            );
-
-        // 위아래 여백 20씩 추가
-        float tooltipHeight = preferredSize.y + 40f;
-
-        // 툴팁 높이 자동 조절
-        tooltipPanel.SetSizeWithCurrentAnchors(
-            RectTransform.Axis.Vertical,
-            tooltipHeight
-        );
+        return detail;
     }
 
     // 툴팁 숨기기
@@ -526,7 +506,7 @@ public class EquipmentCardInventoryUI : MonoBehaviour
     {
         if (selectedCard == null)
         {
-            Debug.LogWarning("먼저 장착할 카드를 선택하세요.");
+            if (enhancementCostLabel != null) enhancementCostLabel.text = "먼저 장착할 카드를 선택하세요";
             return;
         }
 
@@ -538,8 +518,6 @@ public class EquipmentCardInventoryUI : MonoBehaviour
 
         if (success)
         {
-            Debug.Log("장착 성공: " + selectedCard.itemName);
-
             selectedCard = null;
 
             RefreshEquippedSlots();
@@ -548,46 +526,14 @@ public class EquipmentCardInventoryUI : MonoBehaviour
         }
         else
         {
-            Debug.LogWarning(
-                "장착 실패: 이미 장착된 카드이거나 장착할 수 없습니다."
-            );
+            if (enhancementCostLabel != null) enhancementCostLabel.text = "이미 장착했거나 장착할 수 없는 카드입니다";
         }
     }
 
-    // 선택한 카드 강화
-    private void EnhanceSelectedCard()
+    public void RefreshAfterForge()
     {
-        if (selectedCard == null)
-        {
-            Debug.LogWarning("먼저 강화할 카드를 선택하세요.");
-            return;
-        }
-
-        EquipmentCardManager manager = EquipmentCardManager.Instance;
-
-        if (manager == null) return;
-
-        bool success = manager.EnhanceCard(selectedCard);
-
-        if (success)
-        {
-            Debug.Log(
-                "강화 성공: " +
-                selectedCard.itemName +
-                " +" +
-                selectedCard.enhanceLevel
-            );
-
-            RefreshCardList();
-            RefreshEquippedSlots();
-            UpdateSelectedCardDetails();
-        }
-        else
-        {
-            Debug.LogWarning(
-                "강화 실패: 같은 속성의 정령 수량이 부족하거나 최대 강화 상태입니다."
-            );
-        }
+        RefreshAfterUnequip();
+        UpdateSelectedCardDetails();
     }
 
     // 장착 슬롯 화면 갱신

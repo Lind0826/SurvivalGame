@@ -41,21 +41,16 @@ public class BattleManager : MonoBehaviour, IResettable
 
             // 필드에서 죽어도 모은 정령 카드는 결과창에서 지급된다 (GameFlowManager.ShowResult)
             string title = isField ? "필드 실패 (사망)" : "대전 패배";
-            Debug.Log($"=== {title}! ===");
             GameFlowManager.Instance?.ShowResult(title);
             return;
         }
 
         // 봇이 쓰러짐: 남은 봇이 있으면 계속, 모두 쓰러졌을 때만 승리
+        if (!isField && botsRemaining > 0) SpiritRewardManager.Instance?.AwardGold(1000);
         botsRemaining = Mathf.Max(0, botsRemaining - 1);
-        if (botsRemaining > 0)
-        {
-            Debug.Log($"봇 KO! 남은 봇: {botsRemaining}명");
-            return;
-        }
+        if (botsRemaining > 0) return;
 
         isMatchOver = true;
-        Debug.Log("=== 대전 승리! ===");
         GameFlowManager.Instance?.ShowResult("대전 승리");
     }
 }

@@ -34,7 +34,62 @@ public class GameFlowManager : MonoBehaviour
 
     [Header("PvP 봇 (방 화면에서 1~4명 설정)")]
     public int botCount = 1;
-    [SerializeField] private GameObject botPrefab;
+    public EnemyBotController.Difficulty botDifficulty = EnemyBotController.Difficulty.Normal;
+    private TMP_Text difficultyLabel;
+
+    private RectTransform characterRow, plusRow;
+
+    // The bot group has a plain Transform, while the character button is bottom anchored.
+    private void AlignBotRow()
+    {
+        var group = plusRow.parent;
+        var position = group.localPosition;
+        float y = characterRow.localPosition.y - plusRow.localPosition.y;
+        if (!Mathf.Approximately(position.y, y))
+            group.localPosition = new Vector3(position.x, y, position.z);
+    }
+
+    private void LateUpdate()
+    {
+        if (currentState == FlowState.Room && plusRow != null && characterRow != null && plusRow.gameObject.activeInHierarchy)
+            AlignBotRow();
+    }
+
+    private void BuildDifficultyButton()
+    {
+        if (botCountControls == null) return;
+        var template = botCountControls.transform.Find("BotPlusButton");
+        if (template == null) return;
+        var button = Instantiate(template.GetComponent<Button>(), template.parent);
+        button.name = "BotDifficulty";
+        var plus = (RectTransform)template;
+        var minus = template.parent.Find("BotMinusButton") as RectTransform;
+        characterRow = roomPanel.transform.Find("ToggleCharacter") as RectTransform;
+        var mode = roomPanel.transform.Find("ToggleGameMode") as RectTransform;
+        if (characterRow != null && mode != null && minus != null)
+        {
+            float step = plus.rect.height + 3f;
+            mode.anchoredPosition = new Vector2(mode.anchoredPosition.x, characterRow.anchoredPosition.y - step);
+            minus.anchoredPosition = plus.anchoredPosition + Vector2.up * step;
+            ((RectTransform)button.transform).anchoredPosition = plus.anchoredPosition + Vector2.up * (2f * step);
+            plusRow = plus;
+            AlignBotRow();
+        }
+        else
+            ((RectTransform)button.transform).anchoredPosition += Vector2.up * 136f;
+        button.onClick = new Button.ButtonClickedEvent();
+        difficultyLabel = button.GetComponentInChildren<TMP_Text>(true);
+        difficultyLabel.enableAutoSizing = true;
+        difficultyLabel.fontSizeMin = 16;
+        difficultyLabel.fontSizeMax = 30;
+        button.onClick.AddListener(() =>
+        {
+            botDifficulty = (EnemyBotController.Difficulty)(((int)botDifficulty + 1) % 3);
+            RefreshRoomText();
+        });
+    }
+    [SerializeField] private GameObject swordsmanBotPrefab;
+    [SerializeField] private GameObject fireCasterBotPrefab;
     [SerializeField] private GameObject botCountControls;
 
     [Header("PvP 시작 위치 랜덤 (플레이어와 봇)")]
@@ -74,7 +129,9 @@ public class GameFlowManager : MonoBehaviour
 
     private void Start()
     {
+        BuildDifficultyButton();
         EnterRoom();
+        gameObject.AddComponent<GearMarketUI>().Initialize(roomPanel);
     }
 
     private void Update()
@@ -160,6 +217,9 @@ public class GameFlowManager : MonoBehaviour
             SpiritRewardManager.Instance?.DiscardPendingSpirits();
         }
 
+        if (currentState != FlowState.Room && selectedMode == GameMode.PvPBot)
+            foreach (var shot in FindObjectsByType<Projectile>(FindObjectsSortMode.None))
+                Destroy(shot.gameObject);
         currentState = FlowState.Room;
         Time.timeScale = 1f;
 
@@ -172,7 +232,15 @@ public class GameFlowManager : MonoBehaviour
     {
         botCount = Mathf.Clamp(botCount, 1, MaxBotCount);
 
+        if (selectedMode == GameMode.PvPBot &&
+            (swordsmanBotPrefab == null || (botCount >= 2 && fireCasterBotPrefab == null)))
+        {
+            Debug.LogWarning("PvP 봇 프리팹 연결을 확인해 주세요.");
+            return;
+        }
+
         currentState = FlowState.Playing;
+        SpiritRewardManager.Instance?.BeginRewards();
         Time.timeScale = 1f;
 
         ApplyStateUI();
@@ -215,7 +283,7 @@ public class GameFlowManager : MonoBehaviour
                 : 0;
 
             resultSummaryText.text =
-                $"{resultTitle}\n총 보유 정령: {totalOwned}개";
+                $"{resultTitle}\n획득 골드 +{rewardMgr?.MatchGold:N0}   /   보유 골드 {rewardMgr?.Gold:N0}\n총 보유 정령: {totalOwned}개";
         }
     }
 
@@ -228,6 +296,15 @@ public class GameFlowManager : MonoBehaviour
             if (characterSilhouette != null) characterSilhouette.sprite = profile;
         }
 
+        if (difficultyLabel != null)
+        {
+            difficultyLabel.text = botDifficulty switch
+            {
+                EnemyBotController.Difficulty.Easy => "쉬움 (+1~3)",
+                EnemyBotController.Difficulty.Hard => "어려움 (+7)",
+                _ => "보통 (+4~5)"
+            };
+        }
         if (roomSelectionText != null)
         {
             string text =
@@ -310,21 +387,18 @@ public class GameFlowManager : MonoBehaviour
     {
         ClearSpawnedBots();
 
-        if (botPrefab == null)
-        {
-            Debug.LogWarning("GameFlowManager에 Bot Prefab이 연결되지 않았습니다. 봇을 생성할 수 없습니다.");
-            return;
-        }
-
+        var player = FindFirstObjectByType<PlayerController>();
+        var attackSpacing = new EnemyBotController.AttackSpacing();
         for (int i = 0; i < botCount; i++)
         {
-            GameObject bot = Instantiate(botPrefab);
+            bool isSwordsman = i % 2 == 0;
+            GameObject prefab = isSwordsman ? swordsmanBotPrefab : fireCasterBotPrefab;
+            GameObject bot = Instantiate(prefab);
             bot.name = $"EnemyBot_{i + 1}";
             bot.SetActive(true);
+            bot.GetComponent<EnemyBotController>().Initialize(player, botDifficulty, i, attackSpacing);
             spawnedBots.Add(bot);
         }
-
-        Debug.Log($"PvP 봇 {spawnedBots.Count}명 생성");
     }
 
     private void ClearSpawnedBots()

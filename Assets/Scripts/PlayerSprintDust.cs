@@ -21,7 +21,7 @@ public sealed class PlayerSprintDust : MonoBehaviour
     }
 
     private readonly Puff[] puffs = new Puff[96];
-    private PlayerController player;
+    private CombatActor player;
     private Sprite dustSprite;
     private Sprite sparkSprite;
     private Sprite windSprite;
@@ -38,7 +38,7 @@ public sealed class PlayerSprintDust : MonoBehaviour
 
     private void Awake()
     {
-        player = GetComponent<PlayerController>();
+        player = GetComponent<CombatActor>();
         previousPosition = transform.position;
         var character = GetComponentInChildren<SpriteRenderer>();
         dustSprite = CreateSprite(DustDensity);
@@ -79,7 +79,7 @@ public sealed class PlayerSprintDust : MonoBehaviour
         bool reset = !playing || distance >= 1f;
 
         bool sprinting = !reset && player.IsSprintingForEffects;
-        var armor = EquipmentCardManager.Instance?.EquippedCards[(int)EquipmentSlotType.Armor];
+        var armor = player.Card(EquipmentSlotType.Armor);
         int level = armor?.equipmentType == EquipmentType.Boots
             ? Mathf.Clamp(armor.enhanceLevel, 0, EquipmentUpgradeManager.MaxEnhanceLevel)
             : 0;
@@ -175,7 +175,7 @@ public sealed class PlayerSprintDust : MonoBehaviour
         arrow.enabled = playing;
         if (!playing) return;
 
-        Vector2 direction = player.SprintDirection;
+        Vector2 direction = player.TravelDirection;
         Vector3 center = transform.position + Vector3.down * 0.10f;
         float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
         float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 18f);
@@ -204,6 +204,8 @@ public sealed class PlayerSprintDust : MonoBehaviour
             AnimateWindAura(center, direction, angle, accent, pulse, level, tier, moteCount);
 
         var marker = arrow.transform;
+        direction = player.SprintDirection;
+        angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
         marker.SetPositionAndRotation(center + (Vector3)direction * DirectionMarkerDistance,
             Quaternion.Euler(0f, 0f, angle));
         marker.localScale = new Vector3(0.39f, 0.32f, 1f);

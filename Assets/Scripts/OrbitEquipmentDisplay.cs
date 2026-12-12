@@ -27,9 +27,10 @@ public class OrbitEquipmentDisplay : MonoBehaviour
 
     private readonly Dictionary<(EquipmentType, ElementType), Sprite> icons = new();
 
-    private float weaponAngle;
-    private float armorAngle = 120f;
-    private float magicAngle = 240f;
+    private readonly EquipmentCard[] cards = new EquipmentCard[3];
+    private readonly int[] levels = new int[3];
+    private readonly float[] offsets = new float[3];
+    private readonly double[] phases = new double[EquipmentUpgradeManager.MaxEnhanceLevel + 1];
 
     public bool TryGetSlotVisual(EquipmentSlotType slot, out SpriteRenderer item, out Vector2 direction)
     {
@@ -68,29 +69,80 @@ public class OrbitEquipmentDisplay : MonoBehaviour
         }
     }
 
+    private CombatActor bot;
+
+    public void BindBot(EnemyBotController actor)
+    {
+        bot = actor;
+        orbitPivot = actor.transform;
+        var body = actor.GetComponentInChildren<DoppelgangerFacing>().GetComponent<SpriteRenderer>();
+        playerSortingOrder = body.sortingOrder;
+        SpriteRenderer CreateIcon(string label)
+        {
+            var icon = new GameObject(label).AddComponent<SpriteRenderer>();
+            icon.transform.SetParent(orbitPivot, false);
+            icon.sortingLayerID = body.sortingLayerID;
+            return icon;
+        }
+        weaponRenderer = CreateIcon("Weapon");
+        armorRenderer = CreateIcon("Armor");
+        magicRenderer = CreateIcon("MagicCircle");
+    }
+
     private void Update()
     {
         if (orbitPivot == null) return;
 
         var cardMgr = EquipmentCardManager.Instance;
 
-        float deltaTime = Time.deltaTime;
-        UpdateSlot(GetCard(cardMgr, (int)EquipmentSlotType.Weapon), weaponRenderer, ref weaponAngle, deltaTime);
-        UpdateSlot(GetCard(cardMgr, (int)EquipmentSlotType.Armor), armorRenderer, ref armorAngle, deltaTime);
-        UpdateSlot(GetCard(cardMgr, (int)EquipmentSlotType.MagicCircle), magicRenderer, ref magicAngle, deltaTime);
+        int count = 0, anchor = -1;
+        bool changed = false;
+        for (int i = 0; i < cards.Length; i++)
+        {
+            var card = GetCard(cardMgr, i);
+            int level = Mathf.Clamp(card?.enhanceLevel ?? 0, 0, phases.Length - 1);
+            if (card != cards[i] || levels[i] != level) changed = true;
+            else if (card != null && (anchor < 0 || level > levels[anchor])) anchor = i;
+            cards[i] = card;
+            levels[i] = level;
+            if (card != null) count++;
+        }
+
+        // Re-space on equip or upgrade, preserving the fastest unchanged icon's position.
+        if (changed && count > 0)
+        {
+            float origin = anchor < 0 ? 0f : Angle(anchor);
+            System.Array.Clear(phases, 0, phases.Length);
+            int rank = 0;
+            for (int j = 0; j < cards.Length; j++)
+            {
+                int i = (Mathf.Max(0, anchor) + j) % cards.Length;
+                if (cards[i] != null) offsets[i] = origin + 360f * rank++ / count;
+            }
+        }
+        // All cards of one level share a clock, so their spacing cannot drift.
+        for (int level = 0; level < phases.Length; level++)
+            phases[level] = (phases[level] + orbitSpeed * (1.0 + level * .1) * Time.deltaTime) % 360.0;
+        UpdateSlot(0, weaponRenderer);
+        UpdateSlot(1, armorRenderer);
+        UpdateSlot(2, magicRenderer);
     }
 
-    private static EquipmentCard GetCard(EquipmentCardManager mgr, int slotIndex)
+    private float Angle(int slot) => Mathf.Repeat(offsets[slot] + (float)phases[levels[slot]], 360f);
+
+    private EquipmentCard GetCard(EquipmentCardManager mgr, int slotIndex)
     {
+        if (bot != null) return bot.Card((EquipmentSlotType)slotIndex);
         if (mgr == null || mgr.EquippedCards == null) return null;
         if (slotIndex < 0 || slotIndex >= mgr.EquippedCards.Length) return null;
         return mgr.EquippedCards[slotIndex];
     }
 
-    private void UpdateSlot(EquipmentCard card, SpriteRenderer itemSr, ref float angle, float deltaTime)
+    private void UpdateSlot(int slot, SpriteRenderer itemSr)
     {
-        int level = Mathf.Clamp(card?.enhanceLevel ?? 0, 0, EquipmentUpgradeManager.MaxEnhanceLevel);
-        angle = Mathf.Repeat(angle + orbitSpeed * (1f + level * 0.1f) * deltaTime, 360f);
+        EquipmentCard card = cards[slot];
+        int level = levels[slot];
+        float angle = Angle(slot);
 
         if (itemSr == null) return;
 

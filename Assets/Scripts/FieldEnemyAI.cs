@@ -47,6 +47,12 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
 
     private Vector2 knockbackVelocity;
     private float knockbackTimer;
+    private float criticalStagger;
+
+    public void ApplyCriticalStagger()
+    {
+        if (!statusImmune) criticalStagger = KnockbackDuration * CriticalHit.StaggerMultiplier;
+    }
     private float slowMultiplier = 1f;
     private float slowTimer;
     private float SlowMul => slowTimer > 0f ? slowMultiplier : 1f;
@@ -83,7 +89,7 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
         isWindingUp = false;
         followThroughTimer = 0f;
         pursuing = false;
-        knockbackTimer = 0f;
+        knockbackTimer = criticalStagger = 0f;
         slowTimer = 0f;
 
         SetTelegraph(false);
@@ -101,7 +107,7 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
         UpdateFacing(Vector2.down);
         SetTelegraph(false);
 
-        knockbackTimer = 0f;
+        knockbackTimer = criticalStagger = 0f;
         slowTimer = 0f;
         slowMultiplier = 1f;
 
@@ -141,6 +147,9 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
         if (slowTimer > 0f)
             slowTimer -= Time.fixedDeltaTime;
 
+        // Count stun concurrently with knockback so travel distance stays unchanged.
+        bool staggered = criticalStagger > 0f;
+        if (staggered) criticalStagger -= Time.fixedDeltaTime;
         // 2. 넉백 중에는 추적 및 공격보다 넉백 우선
         if (knockbackTimer > 0f)
         {
@@ -149,6 +158,11 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
             return;
         }
 
+        if (staggered)
+        {
+            rb.linearVelocity = Vector2.zero;
+            return;
+        }
         // 3. 공격 전조 진행
         if (isWindingUp)
         {
@@ -370,11 +384,6 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
                     isRanged: false
                 );
             }
-
-            Debug.Log(
-                $"{gameObject.name}이(가) 플레이어에게 " +
-                $"{attackDamage} 데미지 공격!"
-            );
         }
     }
 
