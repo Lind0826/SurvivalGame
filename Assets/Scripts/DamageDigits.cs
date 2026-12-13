@@ -14,6 +14,7 @@ public sealed class DamageDigits : MonoBehaviour
         {0,0,0,31,31,0,0}, {0,0,0,0,0,4,4}, {14,14,14,4,4,0,4}
     };
     static readonly Sprite[,] glyphs = new Sprite[2,13];
+    static Material unlitDigits;
     bool critical;
     SpriteRenderer[] digits;
     Vector3 origin;
@@ -23,31 +24,34 @@ public sealed class DamageDigits : MonoBehaviour
     {
         int style = critical ? 1 : 0;
         if (glyphs[style,id]) return glyphs[style,id];
-        const int w = 7, h = 10;
+        const int w = 14, h = 20; // Two texels per dot allow a half-dot outline.
         var tex = new Texture2D(w,h,TextureFormat.RGBA32,false) {
             filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp
         };
         Color32[] pixels = new Color32[w*h];
+        Color32 outline = critical ? new Color32(142,52,9,255) : new Color32(104,58,15,255);
+        Color32 gold = critical ? new Color32(255,169,31,255) : new Color32(255,199,48,255);
         for (int pass=0;pass<2;pass++)
         for (int y=0;y<7;y++)
         for (int x=0;x<5;x++)
         {
             if ((rows[id,y] & (16>>x)) == 0) continue;
-            int p = (8-y)*w+x+1;
+            int p = 2*((8-y)*w+x+1);
             if (pass == 0)
             {
-                for (int j=-2;j<=1;j++)
-                for (int i=-1;i<=1;i++)
-                    pixels[p+j*w+i] = new Color32(50,24,33,255);
+                for (int j=-1;j<=2;j++)
+                for (int i=-1;i<=2;i++)
+                    pixels[p+j*w+i] = outline;
             }
-            else if (critical) pixels[p] = y<2 ? new Color32(255,240,216,255) :
-                y<5 ? new Color32(255,89,70,255) : new Color32(255,30,66,255);
-            else pixels[p] = y<2 ? new Color32(255,255,240,255) :
-                y<5 ? new Color32(255,226,101,255) : new Color32(255,162,48,255);
+            else
+            {
+                float t = Mathf.InverseLerp(1,6,y);
+                pixels[p] = pixels[p+1] = pixels[p+w] = pixels[p+w+1] = Color32.Lerp(Color.white, gold, t);
+            }
         }
         tex.SetPixels32(pixels);
         tex.Apply(false,true);
-        return glyphs[style,id] = Sprite.Create(tex,new Rect(0,0,w,h),Vector2.one*.5f,32,0,SpriteMeshType.FullRect);
+        return glyphs[style,id] = Sprite.Create(tex,new Rect(0,0,w,h),Vector2.one*.5f,64,0,SpriteMeshType.FullRect);
     }
 
     public static void Show(Vector3 position,float amount,bool critical)
@@ -58,6 +62,8 @@ public sealed class DamageDigits : MonoBehaviour
         fx.critical = critical;
         fx.origin = fx.transform.position = position;
         fx.digits = new SpriteRenderer[label.Length];
+        // Keep combat text independent of scene lighting.
+        if (!unlitDigits) unlitDigits = new Material(Shader.Find("Sprites/Default"));
         float width = label.Length*6 - (label.Contains(".") ? 3 : 0);
         float left = -width*.5f;
         for (int i=0;i<label.Length;i++)
@@ -69,6 +75,7 @@ public sealed class DamageDigits : MonoBehaviour
             sr.transform.SetParent(fx.transform,false);
             sr.transform.localPosition = Vector3.right*((left+advance*.5f)/32);
             sr.sprite = Glyph(id,critical);
+            sr.sharedMaterial = unlitDigits;
             sr.sortingLayerName = "Layer 2";
             sr.sortingOrder = 150;
             left += advance;

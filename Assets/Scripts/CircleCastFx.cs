@@ -4,54 +4,98 @@ using UnityEngine;
 // projectile, where one local unit is the diameter of its CircleCollider2D.
 public sealed class CircleCastFx : MonoBehaviour
 {
-    enum Phase { Charge, Flash, Orb, Wave, Quake, Impact }
+    enum Phase { Charge, Flash, Orb, Wave, Quake }
     enum Mask { Halo, Core, Ring, Rays, Shards }
     static readonly Sprite[] masks = new Sprite[5];
-    static readonly Material[] impactMaterials = new Material[5];
+    const float WeaponHitPlaybackSpeed = .65f;
+    const float HitRingSeconds = 1f;
+    const float WeaponHitScale = .6f;
+    static GameObject hitPrefab;
     readonly SpriteRenderer[] layers = new SpriteRenderer[11];
     CombatActor owner;
     Phase phase;
     Color tint, highlight;
     float age, diameter;
-    int weaponLevel;
-    float ImpactDuration => .25f + weaponLevel * .016f;
 
-    public static void WeaponHit(Vector2 point, ElementType element, int level)
+    internal static Color WeaponColor(ElementType element) => element switch {
+        ElementType.Fire => new Color32(255, 86, 39, 255),
+        ElementType.Water => new Color32(85, 191, 255, 255),
+        ElementType.Wind => new Color32(78, 255, 135, 255),
+        ElementType.Earth => new Color32(255, 188, 58, 255),
+        _ => Color.white
+    };
+
+    public static void WeaponHit(Vector2 point, ElementType element, int weaponLevel)
     {
-        var fx = Create(Phase.Impact,element,point);
-        fx.weaponLevel = Mathf.Clamp(level,1,9);
-        fx.DrawImpact();
+        if (!hitPrefab) hitPrefab = Resources.Load<GameObject>("WeaponHitMiscA");
+        if (!hitPrefab) return;
+        var fx = Instantiate(hitPrefab, point, Quaternion.identity);
+        fx.transform.localScale *= WeaponHitScale;
+        Color color = WeaponColor(element);
+        var ring = fx.transform.Find("Ring")?.GetComponent<ParticleSystem>();
+        int level = Mathf.Clamp(weaponLevel, 1, 9);
+        var glint = level >= 4 && ring ? Instantiate(ring, ring.transform.parent, false) : null;
+        foreach (var ps in fx.GetComponentsInChildren<ParticleSystem>(true))
+        {
+            var main = ps.main;
+            main.simulationSpeed *= WeaponHitPlaybackSpeed;
+            if (ps == ring || ps == glint)
+                ConfigureHitRing(ps, color, ps == glint, level);
+            else
+            {
+                // The imported root emits 50 rays in a single burst at +9.
+                var emission = ps.emission;
+                if (level < 7)
+                    emission.enabled = false;
+                else if (level < 9 && emission.burstCount > 0)
+                {
+                    var burst = emission.GetBurst(0);
+                    burst.count = new ParticleSystem.MinMaxCurve(level == 7 ? 14f : 30f);
+                    emission.SetBurst(0, burst);
+                }
+                main.startColor = new ParticleSystem.MinMaxGradient(color, Color.Lerp(color, Color.white, .72f));
+            }
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.sortingLayerName = "Layer 1";
+            renderer.sortingOrder = ps == ring ? 30 : ps == glint ? 31 : 32;
+        }
+        foreach (var light in fx.GetComponentsInChildren<Light>(true))
+            light.color = color;
     }
 
-    void DrawImpact()
+    // Both bands use the imported ring mesh. Custom2.x/y are CFXR width and edge softness.
+    static void ConfigureHitRing(ParticleSystem ps, Color tint, bool glint, int level)
     {
-        float t = Mathf.Clamp01(age / ImpactDuration);
-        float power = (weaponLevel-1)/8f;
-        float pinch = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.17f,.74f,t));
-        float fade = 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.64f,1,t));
-        float sphere = .46f + .83f*power;
-        float width = Mathf.Lerp(sphere,.032f,pinch);
-        float height = Mathf.Lerp(sphere,1.2f+power*.82f,pinch);
-        float spread = 1-Mathf.Pow(1-Mathf.Min(1,t*1.65f),3);
-        float radius = sphere*(.78f+spread*1.12f);
-        float sparks = Mathf.Sin(Mathf.PI*Mathf.Clamp01(t*1.25f));
-        Layer(0,Mask.Halo,sphere*2.1f,tint,fade*(1-pinch*.85f));
-        if (weaponLevel>=2) Layer(1,Mask.Ring,radius,tint,sparks*(.4f+.6f*power));
-        if (weaponLevel>=4) Layer(2,Mask.Rays,radius*1.26f,highlight,sparks*power,18*t);
-        if (weaponLevel>=6) Layer(3,Mask.Shards,radius*1.08f,Color.white,sparks*power,-12*t);
-        if (weaponLevel>=7) Layer(4,Mask.Ring,radius*(.33f+.65f*t),highlight,fade*.9f);
-        if (weaponLevel>=8) Layer(5,Mask.Rays,radius,tint,sparks,7-22*t);
-        if (weaponLevel==9)
-        {
-            Layer(6,Mask.Halo,radius*1.45f,Color.white,sparks*.8f);
-            Layer(7,Mask.Shards,radius*1.3f,highlight,sparks,7*t);
-        }
-        for (int i=0;i<3;i++)
-        {
-            float scale = i==0 ? 1.16f : i==1 ? 1f : .76f;
-            Layer(8+i,Mask.Core,1,i==0 ? tint : i==1 ? highlight : Color.white,fade,-11f);
-            layers[8+i].transform.localScale = new Vector3(width*scale,height*scale,1);
-        }
+        var main = ps.main;
+        main.startLifetime = HitRingSeconds * main.simulationSpeed;
+        // +1..3 brighten the base ring. +4..6 bring in its luminous inner edge.
+        float strength = glint ? Mathf.Min(1f,(level - 3) / 3f) : Mathf.Min(1f,.25f + level * .25f);
+        main.startColor = new Color(1f, 1f, 1f, strength);
+        main.startSizeMultiplier *= glint ? .99f : 1.035f;
+        var size = ps.sizeOverLifetime;
+        size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+            new Keyframe(0f,.25f,3.75f,3.75f), new Keyframe(.46f,.96f,.14f,.14f),
+            new Keyframe(1f,1.01f,0f,0f)));
+        var data = ps.customData;
+        data.SetVector(ParticleSystemCustomData.Custom2, 0, new ParticleSystem.MinMaxCurve(
+            WeaponHitScale * (glint ? .26f : .47f), new AnimationCurve(new Keyframe(0f,1f,-2f,-2f),
+            new Keyframe(.4f,.58f,-.42f,-.42f), new Keyframe(1f,.51f,0f,0f))));
+        data.SetVector(ParticleSystemCustomData.Custom2, 1, WeaponHitScale * (glint ? .075f : .17f));
+        var gradient = new Gradient();
+        Color bright = Color.Lerp(tint, Color.white, glint ? .95f : .28f);
+        Color mid = glint ? Color.Lerp(tint, Color.white, .56f) : tint;
+        Color deep = new Color(tint.r*tint.r, tint.g*tint.g, tint.b*tint.b);
+        gradient.SetKeys(new[] {
+            new GradientColorKey(bright,0), new GradientColorKey(mid,.28f),
+            new GradientColorKey(glint ? tint : deep,.67f), new GradientColorKey(deep,1)
+        }, new[] {
+            new GradientAlphaKey(.92f,0), new GradientAlphaKey(.73f,.2f),
+            new GradientAlphaKey(glint ? .30f : .40f,.46f),
+            new GradientAlphaKey(.16f,.7f), new GradientAlphaKey(.045f,.87f), new GradientAlphaKey(0,1)
+        });
+        var lifetime = ps.colorOverLifetime;
+        lifetime.enabled = true;
+        lifetime.color = gradient;
     }
 
     static Sprite TextureFor(Mask kind)
@@ -224,15 +268,7 @@ public sealed class CircleCastFx : MonoBehaviour
             sr = layers[i] = new GameObject(mask.ToString()).AddComponent<SpriteRenderer>();
             sr.transform.SetParent(transform,false);
             sr.sortingOrder = 30+i;
-            if (phase == Phase.Impact) sr.sortingLayerName = "Layer 1";
             sr.sprite = TextureFor(mask);
-            if (phase == Phase.Impact)
-            {
-                int key = (int)mask;
-                if (!impactMaterials[key])
-                    impactMaterials[key] = new Material(Shader.Find("Sprites/Default")) { mainTexture = sr.sprite.texture };
-                sr.sharedMaterial = impactMaterials[key];
-            }
         }
         sr.transform.localPosition = Vector3.right*offset;
         sr.transform.localScale = Vector3.one*size;
@@ -244,8 +280,7 @@ public sealed class CircleCastFx : MonoBehaviour
     void LateUpdate()
     {
         age += Time.deltaTime;
-        if ((phase == Phase.Impact && age >= ImpactDuration) ||
-            (phase == Phase.Quake && age >= .88f) ||
+        if ((phase == Phase.Quake && age >= .88f) ||
             (phase == Phase.Charge && (!owner || !owner.isActiveAndEnabled || !owner.IsCharging)) ||
             (phase == Phase.Flash && age >= .32f) || (phase == Phase.Wave && age >= .62f) ||
             (GameFlowManager.Instance && GameFlowManager.Instance.currentState != GameFlowManager.FlowState.Playing))
@@ -260,8 +295,7 @@ public sealed class CircleCastFx : MonoBehaviour
     void Draw()
     {
         float pulse = Mathf.Sin(age*32);
-        if (phase == Phase.Impact) DrawImpact();
-        else if (phase == Phase.Quake) Quake();
+        if (phase == Phase.Quake) Quake();
         else if (phase == Phase.Charge)
         {
             transform.position = owner.transform.position;

@@ -12,6 +12,7 @@ public class Projectile : MonoBehaviour
     private GameObject owner;
     private bool fromBot;
     private ElementType impactElement;
+    private bool weaponAttack;
     private int impactLevel;
     private float extraCritical;
 
@@ -19,6 +20,7 @@ public class Projectile : MonoBehaviour
     {
         impactElement = weapon?.element ?? ElementType.None;
         impactLevel = weapon?.enhanceLevel ?? 0;
+        weaponAttack = true;
         extraCritical = weapon?.equipmentType is EquipmentType.Staff or EquipmentType.Bow
             ? weapon.GetBonus().criticalDamage : 0f;
     }
@@ -278,7 +280,7 @@ public class Projectile : MonoBehaviour
             return;
         }
 
-        if (impactLevel > 0 && showImpact)
+        if (weaponAttack && showImpact)
             CircleCastFx.WeaponHit(contact, impactElement, impactLevel);
         ApplyStatus(other);
 

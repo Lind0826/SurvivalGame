@@ -680,13 +680,8 @@ public abstract class CombatActor : MonoBehaviour, IStatusReceivable, IResettabl
         // 기본 공격력 + 장비의 근접 공격력 보너스
         float finalDamage = BaseMeleeDamage * (1f + MeleeBonus.attackDamage);
         var weapon = Card(EquipmentSlotType.Weapon);
-        void Impact(Collider2D hit, Vector2 contact)
-        {
-            if (weapon != null && weapon.enhanceLevel > 0)
-                CircleCastFx.WeaponHit(contact, weapon.element, weapon.enhanceLevel);
-            else if (IsSwordsman)
-                SwordSweepTrail.ShowImpact(contact, hit.GetComponentInChildren<SpriteRenderer>());
-        }
+        void Impact(Vector2 contact) => CircleCastFx.WeaponHit(contact,
+            weapon?.element ?? ElementType.None, weapon?.enhanceLevel ?? 0);
 
         Vector2 hitCenter = (Vector2)transform.position + lastMoveDir * 0.9f;
         Collider2D[] hits = Physics2D.OverlapCircleAll(hitCenter, attackRange, targetLayer);
@@ -696,14 +691,14 @@ public abstract class CombatActor : MonoBehaviour, IStatusReceivable, IResettabl
             Vector2 contact = hit.ClosestPoint(transform.position);
             if (hit.TryGetComponent<CombatActor>(out var other) && other != this && !(IsBot && other.IsBot))
             {
-                if (!other.IsInvulnerable && other.HealthRatio > 0f) Impact(hit, contact);
+                if (!other.IsInvulnerable && other.HealthRatio > 0f) Impact(contact);
                 other.TakeDamage(finalDamage, false, MeleeBonus.criticalDamage);
                 ApplyWeaponKnockback(other, hit.transform.position, MeleeBonus.attackKnockback);
             }
 
             else if (hit.TryGetComponent<FieldDropObject>(out var dropObj))
             {
-                if (dropObj.HealthRatio > 0f) Impact(hit, contact);
+                if (dropObj.HealthRatio > 0f) Impact(contact);
                 dropObj.TakeDamage(finalDamage, MeleeBonus.criticalDamage);
                 if (weapon?.option.kind == GearOption.Kind.Push && hit.TryGetComponent<FieldEnemyAI>(out var ai))
                     ApplyWeaponKnockback(ai, hit.transform.position, MeleeBonus.attackKnockback);

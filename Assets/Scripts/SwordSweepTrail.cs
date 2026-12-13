@@ -12,8 +12,8 @@ public sealed class SwordSweepTrail : MonoBehaviour
 
     private const int WidthSteps = 10;
     private static readonly Sprite[] widths = new Sprite[WidthSteps];
-    private static Sprite impactSprite;
-    private bool impact;
+
+
     private static Sprite SweepWidth(int step)
     {
         if (widths[step] == null)
@@ -26,6 +26,59 @@ public sealed class SwordSweepTrail : MonoBehaviour
     private Color tint;
     private float elapsed;
 
+    private static GameObject sweepPrefab;
+    private bool usingParticles;
+
+    // Replace the FIRE prefab's baked orange gradients on this instance only.
+    private static void TintSweep(ParticleSystem ps, Color color)
+    {
+        var main = ps.main;
+        var start = main.startColor;
+        Color initial = start.Evaluate(0f);
+        main.startColor = new Color(1f, 1f, 1f, initial.a) * new Color(initial.maxColorComponent, initial.maxColorComponent, initial.maxColorComponent, 1f);
+        var lifetime = ps.colorOverLifetime;
+        if (!lifetime.enabled) return;
+        var gradient = lifetime.color.gradient;
+        var keys = gradient.colorKeys;
+        for (int i = 0; i < keys.Length; i++)
+        {
+            Color original = keys[i].color;
+            float brightness = original.maxColorComponent;
+            float white = brightness > 0f ? Mathf.Min(original.r, original.g, original.b) / brightness : 0f;
+            keys[i].color = Color.Lerp(color, Color.white, white * .65f) * brightness;
+        }
+        gradient.SetKeys(keys, gradient.alphaKeys);
+        lifetime.color = gradient;
+    }
+
+    private bool PlaySweep(int layer, int order, ElementType element)
+    {
+        if (sweepPrefab == null) sweepPrefab = Resources.Load<GameObject>("SwordsmanFireSweep");
+        if (sweepPrefab == null) return false;
+        var fx = Instantiate(sweepPrefab, transform, false);
+        fx.transform.localPosition = Vector3.zero;
+        fx.transform.localRotation = Quaternion.identity;
+        transform.rotation = Quaternion.Euler(0, 0, facingAngle + 12f);
+        fx.transform.localScale = Vector3.one * (Radius * .94f);
+        foreach (var light in fx.GetComponentsInChildren<Light>(true)) light.gameObject.SetActive(false);
+        foreach (var ps in fx.GetComponentsInChildren<ParticleSystem>(true))
+        {
+            var main = ps.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+            main.simulationSpeed = 1.6f;
+            if (element != ElementType.None) TintSweep(ps, CircleCastFx.WeaponColor(element));
+            var r = ps.GetComponent<ParticleSystemRenderer>();
+            r.sortingLayerID = layer;
+            r.sortingOrder = order + (ps.gameObject == fx ? 3 : 2);
+        }
+        var system = fx.GetComponent<ParticleSystem>();
+        system.Simulate(.075f, true, true, false);
+        system.Play(true);
+        usingParticles = true;
+        return true;
+    }
+
     public static void Show(Transform wielder, Vector2 origin, Vector2 facing, ElementType element, SpriteRenderer reference)
     {
         GameObject streak = new GameObject("SwordSweepTrail");
@@ -36,6 +89,11 @@ public sealed class SwordSweepTrail : MonoBehaviour
 
         int sortingLayer = reference != null ? reference.sortingLayerID : 0;
         int sortingOrder = reference != null ? reference.sortingOrder : 10;
+        if (trail.PlaySweep(sortingLayer, sortingOrder, element))
+        {
+            Destroy(streak, .42f);
+            return;
+        }
         trail.visual = trail.CreateArc("Blade", sortingLayer, sortingOrder + 2);
         trail.echo = trail.CreateArc("Afterimage", sortingLayer, sortingOrder + 1);
 
@@ -51,45 +109,6 @@ public sealed class SwordSweepTrail : MonoBehaviour
         Destroy(streak, Duration);
     }
 
-    public static void ShowImpact(Vector2 point, SpriteRenderer reference)
-    {
-        if (impactSprite == null)
-        {
-            const int size = 64;
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            tex.wrapMode = TextureWrapMode.Clamp;
-            var pixels = new Color32[size * size];
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
-                {
-                    float radius = (new Vector2(x + .5f, y + .5f) / size - Vector2.one * .5f).magnitude * 2f;
-                    Color color = Color.Lerp(Color.white, new Color(1f, .63f, .10f), Mathf.SmoothStep(0f, 1f, (radius - .43f) / .32f));
-                    color.a = 1f - Mathf.SmoothStep(0f, 1f, (radius - .60f) / .38f);
-                    pixels[y * size + x] = color;
-                }
-            tex.SetPixels32(pixels);
-            tex.Apply(false, true);
-            impactSprite = Sprite.Create(tex, new Rect(0, 0, size, size), Vector2.one * .5f, size);
-        }
-        var obj = new GameObject("SwordImpact");
-        obj.transform.SetPositionAndRotation(point, Quaternion.Euler(0f, 0f, -11f));
-        var flash = obj.AddComponent<SwordSweepTrail>();
-        flash.impact = true;
-        flash.visual = obj.AddComponent<SpriteRenderer>();
-        flash.visual.sprite = impactSprite;
-        flash.visual.sortingLayerID = reference != null ? reference.sortingLayerID : 0;
-        flash.visual.sortingOrder = reference != null ? reference.sortingOrder + 12 : 22;
-        flash.AnimateImpact(0f);
-        Destroy(obj, Duration);
-    }
-
-    private void AnimateImpact(float progress)
-    {
-        float pinch = Mathf.SmoothStep(0f, 1f, (progress - .18f) / .56f);
-        transform.localScale = new Vector3(Mathf.Lerp(.45f, .032f, pinch), Mathf.Lerp(.45f, 1.24f, pinch), 1f);
-        visual.color = new Color(1f, 1f, 1f, 1f - Mathf.SmoothStep(0f, 1f, (progress - .65f) / .35f));
-    }
-
     private void Update()
     {
         if (GameFlowManager.Instance != null &&
@@ -100,9 +119,14 @@ public sealed class SwordSweepTrail : MonoBehaviour
         }
 
         elapsed += Time.deltaTime;
+        if (usingParticles)
+        {
+            // Counter the full spiral so its bright sweep tracks the forward strike.
+            transform.rotation = Quaternion.Euler(0, 0, facingAngle + 12f + Mathf.Min(elapsed, .24f) * 820f);
+            return;
+        }
         float progress = Mathf.Clamp01(elapsed / Duration);
-        if (impact) AnimateImpact(progress);
-        else Animate(progress);
+        Animate(progress);
     }
 
     private SpriteRenderer CreateArc(string arcName, int sortingLayer, int sortingOrder)

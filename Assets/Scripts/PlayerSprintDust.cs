@@ -20,17 +20,32 @@ public sealed class PlayerSprintDust : MonoBehaviour
         public float Expansion;
     }
 
-    private readonly Puff[] puffs = new Puff[96];
+    private readonly Puff[] puffs = new Puff[144];
     private CombatActor player;
     private Sprite dustSprite;
-    private Sprite sparkSprite;
-    private Sprite windSprite;
+    private Sprite sparkSprite, softGrain;
+    private Sprite star;
     private Sprite arrowSprite;
-    private Sprite auraSprite;
-    private SpriteRenderer aura;
-    private readonly SpriteRenderer[] windMotes = new SpriteRenderer[8];
+    private const float BodyHeight = 1.56f;
+    private int shellFill;
+    private ElementType shellElement = ElementType.Water;
+    private readonly Sprite[] shell = new Sprite[4];
+    private readonly LineRenderer[] streams = new LineRenderer[14];
+    private struct Gust
+    {
+        public float born, duration, lane, release, thickness, bend;
+        public Color tint;
+    }
+    private readonly Gust[] gusts = new Gust[14];
+    private readonly System.Random visualRandom = new System.Random();
+    private SpriteRenderer wave;
+    private Transform body;
+    private Material additive;
+    private Texture2D streamFalloff;
+    private float sprintAge, nextStar, nextPowder;
+    private float Sample() => (float)visualRandom.NextDouble();
     private static readonly Color WindHighlight = new Color32(255, 248, 223, 255);
-    private readonly SpriteRenderer[] wind = new SpriteRenderer[4];
+
     private SpriteRenderer arrow;
     private Vector2 previousPosition;
     private float remainingDistance;
@@ -43,14 +58,37 @@ public sealed class PlayerSprintDust : MonoBehaviour
         var character = GetComponentInChildren<SpriteRenderer>();
         dustSprite = CreateSprite(DustDensity);
         sparkSprite = CreateSprite(SparkDensity);
-        windSprite = CreateSprite(WindDensity);
+        softGrain = CreateSprite(p => Mathf.Exp(-23f * (p - Vector2.one * .5f).sqrMagnitude));
         arrowSprite = CreateSprite(ArrowDensity);
-        for (int i = 0; i < wind.Length; i++)
-            wind[i] = CreateIndicator("SprintWind", windSprite, character, 2 + i);
-        auraSprite = CreateSprite(WindAuraDensity);
-        aura = CreateIndicator("SprintWindAura", auraSprite, character, 1);
-        for (int i = 0; i < windMotes.Length; i++)
-            windMotes[i] = CreateIndicator("SprintWindMote", sparkSprite, character, 6);
+        var facing = GetComponentInChildren<Lind.CapeHero.CapeHeroFacing>();
+        body = facing != null ? facing.transform : transform;
+        additive = new Material(Resources.Load<Shader>("SprintAdditive"));
+        streamFalloff = new Texture2D(1,32,TextureFormat.RGBA32,false) { wrapMode = TextureWrapMode.Clamp };
+        for (int y = 0; y < 32; y++)
+        {
+            float d = (y - 15.5f) / 15.5f;
+            streamFalloff.SetPixel(0,y,new Color(1,1,1,Mathf.Exp(-5f*d*d)));
+        }
+        streamFalloff.Apply(false,true);
+        additive.mainTexture = streamFalloff;
+        wave = CreateIndicator("SprintDome", null, character, 3);
+        star = CreateSprite(p => {
+            Vector2 v = p - Vector2.one * .5f;
+            return Mathf.Clamp01(1.5f - 2.2f * (Mathf.Sqrt(Mathf.Abs(v.x)) + Mathf.Sqrt(Mathf.Abs(v.y))));
+        });
+        for (int i = 0; i < streams.Length; i++)
+        {
+            var line = new GameObject("WindStream").AddComponent<LineRenderer>();
+            line.transform.SetParent(wave.transform, false);
+            line.useWorldSpace = false;
+            line.sharedMaterial = additive;
+            line.sortingLayerID = wave.sortingLayerID;
+            line.sortingOrder = wave.sortingOrder + 1;
+            line.positionCount = 28;
+            line.widthCurve = new AnimationCurve(new Keyframe(0,.08f),new Keyframe(.12f,1f),new Keyframe(1,.34f));
+            line.enabled = false;
+            streams[i] = line;
+        }
         arrow = CreateIndicator("SprintDirection", arrowSprite, character, 8);
 
         for (int i = 0; i < puffs.Length; i++)
@@ -84,8 +122,9 @@ public sealed class PlayerSprintDust : MonoBehaviour
             ? Mathf.Clamp(armor.enhanceLevel, 0, EquipmentUpgradeManager.MaxEnhanceLevel)
             : 0;
         float strength = level / (float)EquipmentUpgradeManager.MaxEnhanceLevel;
-        Color accent = GetBootColor(level > 0 ? armor.element : ElementType.None);
-        UpdateIndicators(playing, sprinting, level, accent);
+        ElementType element = level > 0 ? armor.element : ElementType.None;
+        Color accent = GetBootColor(element);
+        UpdateIndicators(playing, sprinting, level, accent, element);
 
         if (!sprinting)
         {
@@ -124,6 +163,8 @@ public sealed class PlayerSprintDust : MonoBehaviour
             visual.localScale = new Vector3(size.x, size.y, 1f);
             Color tint = puff.Tint;
             tint.a *= Mathf.SmoothStep(1f, 0f, progress);
+            if (puff.Renderer.sprite == softGrain)
+                tint.a *= Mathf.SmoothStep(0f, 1f, progress * 5f) * (1f - progress);
             puff.Renderer.color = tint;
         }
     }
@@ -163,88 +204,220 @@ public sealed class PlayerSprintDust : MonoBehaviour
         return renderer;
     }
 
-    private void UpdateIndicators(bool playing, bool sprinting, int level, Color accent)
+    private void UpdateIndicators(bool playing, bool sprinting, int level, Color accent, ElementType element)
     {
-        int tier = (level + 2) / 3;
-        for (int i = 0; i < wind.Length; i++)
-            wind[i].enabled = sprinting && tier > 0 && i < (tier == 3 ? 4 : tier);
-        bool vivid = sprinting && tier == 3;
-        aura.enabled = sprinting && tier > 0;
-        int moteCount = sprinting ? (vivid ? windMotes.Length : tier == 2 ? 4 : 0) : 0;
-        for (int i = 0; i < windMotes.Length; i++) windMotes[i].enabled = i < moteCount;
+        UpdateWave(sprinting ? level : 0, element);
         arrow.enabled = playing;
         if (!playing) return;
-
-        Vector2 direction = player.TravelDirection;
-        Vector3 center = transform.position + Vector3.down * 0.10f;
-        float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-        float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 18f);
-        float width = tier == 1 ? 0.39f : tier == 2 ? 0.67f : 1.19f;
-        float height = tier == 1 ? 0.93f : tier == 2 ? 1.30f : 1.97f;
-        float front = tier == 1 ? 0.50f : tier == 2 ? 0.54f : 0.67f;
-
-        for (int i = 0; i < wind.Length && wind[i].enabled; i++)
-        {
-            float phase = 0.5f + 0.5f * Mathf.Sin(Time.time * 18f - i * 1.3f);
-            float spread = i < 2 ? 0f : (i == 2 ? -1f : 1f) * (0.23f + phase * 0.15f);
-            float offset = front - i * (vivid ? 0.20f : 0.12f) - (i == 0 ? 0f : phase * 0.10f);
-            float opacity = i == 0 ? 0.86f + pulse * 0.14f : (vivid ? 0.75f : 0.47f) - i * 0.06f + phase * 0.14f;
-            float highlight = i == 0 ? (vivid ? 0.84f : 0.50f) : vivid ? 0.33f : 0.12f;
-            Color tint = Color.Lerp(accent, WindHighlight, highlight);
-            tint.a = opacity;
-            wind[i].color = tint;
-            Vector2 position = (Vector2)center + direction * offset + Vector2.Perpendicular(direction) * spread;
-            var arc = wind[i].transform;
-            arc.SetPositionAndRotation(new Vector3(position.x, position.y, center.z),
-                Quaternion.Euler(0f, 0f, angle + (i >= 2 ? spread * 65f : 0f)));
-            arc.localScale = new Vector3(width * (1f + i * 0.09f), height * (1f - i * 0.10f), 1f);
-        }
-
-        if (aura.enabled)
-            AnimateWindAura(center, direction, angle, accent, pulse, level, tier, moteCount);
-
         var marker = arrow.transform;
-        direction = player.SprintDirection;
-        angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+        Vector3 center = transform.position + Vector3.down * .10f;
+        Vector2 direction = player.SprintDirection;
+        float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
         marker.SetPositionAndRotation(center + (Vector3)direction * DirectionMarkerDistance,
             Quaternion.Euler(0f, 0f, angle));
         marker.localScale = new Vector3(0.39f, 0.32f, 1f);
         arrow.color = Color.Lerp(accent, WindHighlight, 0.62f);
     }
 
-    private void AnimateWindAura(Vector3 center, Vector2 direction, float angle, Color accent,
-        float pulse, int level, int tier, int moteCount)
+    // V 모양 설정 (k: 0 = 앞 꼭짓점, 1 = 뒤)
+    private const float VNose = .78f;    // 앞끝 위치
+    private const float VBack = -.75f;   // 뒤끝 위치
+    private const float VSpread = .69f;  // 벌어지는 폭
+    private const float VBulge = 5.1f;   // 옆 볼록함 (1이면 직선 V)
+
+    private static float VHalf(float k) =>
+        VSpread * (1f - Mathf.Pow(1f - Mathf.Clamp01(k), VBulge));
+
+    private static float VSlope(float k) =>
+        VSpread * VBulge * Mathf.Pow(1f - k, VBulge - 1f);
+
+    private static (Color rim, Color mist, Color star) WindPalette(ElementType element) => element switch
     {
-        float strength = Mathf.InverseLerp(1f, 9f, level);
-        Vector3 forward = direction;
-        Vector3 sideways = Vector2.Perpendicular(direction);
+        ElementType.Fire => (new Color32(255,72,26,255), new Color32(255,143,94,255), new Color32(255,192,128,255)),
+        ElementType.Earth => (new Color32(232,151,42,255), new Color32(248,203,117,255), new Color32(255,229,165,255)),
+        ElementType.Wind => (new Color32(58,244,132,255), new Color32(157,251,190,255), new Color32(204,255,218,255)),
+        _ => (new Color32(143,227,255,255), new Color32(212,237,250,255), new Color(.88f,1,1,1))
+    };
 
-        float shellWidth = tier == 1 ? 0.64f : tier == 2 ? 0.93f : 1.38f;
-        float shellHeight = tier == 1 ? 1.02f : tier == 2 ? 1.49f : 2.25f;
-        float shellOffset = tier == 1 ? 0.40f : tier == 2 ? 0.46f : 0.60f;
-        aura.transform.SetPositionAndRotation(center + forward * shellOffset, Quaternion.Euler(0f, 0f, angle));
-        aura.transform.localScale = new Vector3(shellWidth + pulse * 0.05f, shellHeight, 1f);
-        Color glow = Color.Lerp(accent, WindHighlight, 0.16f);
-        glow.a = Mathf.Lerp(0.46f, 0.83f, strength) + pulse * 0.09f;
-        aura.color = glow;
-
-        for (int i = 0; i < moteCount; i++)
+    private void UpdateWave(int level, ElementType element)
+    {
+        wave.enabled = level > 0;
+        if (!wave.enabled)
         {
-            float phase = Mathf.Repeat(Time.time * (1.65f + strength * 0.55f) + i * 0.239f, 1f);
-            float lane = (i % 2 == 0 ? 1f : -1f) * (0.23f + phase * (0.62f + (i % 3) * 0.09f));
-            float drift = Mathf.Lerp(0.99f, -0.63f, phase);
-            float spread = tier == 2 ? 0.72f : 1f;
-            var mote = windMotes[i];
-            mote.transform.SetPositionAndRotation(center + (forward * drift + sideways * lane) * spread,
-                Quaternion.Euler(0f, 0f, angle - lane * 24f));
-
-            float envelope = Mathf.Sin(phase * Mathf.PI);
-            float length = Mathf.Lerp(0.13f, 0.43f + strength * 0.14f, phase);
-            mote.transform.localScale = new Vector3(length * spread, (0.073f + envelope * 0.082f) * spread, 1f);
-            Color spark = Color.Lerp(accent, WindHighlight, 0.64f);
-            spark.a = envelope * (0.70f + strength * 0.27f);
-            mote.color = spark;
+            if (sprintAge > 0f)
+                foreach (var line in streams) line.enabled = false;
+            sprintAge = nextStar = nextPowder = 0f;
+            return;
         }
+        // Only the palette and fill are baked into the animation frames.
+        int fill = Mathf.Clamp(level - 3, 0, 3);
+        if (shellElement != element || shellFill != fill)
+        {
+            shellElement = element;
+            shellFill = fill;
+            for (int i = 0; i < shell.Length; i++)
+            {
+                ReleaseSprite(shell[i]);
+                shell[i] = null;
+            }
+            sprintAge = nextStar = nextPowder = 0f;
+        }
+        var palette = WindPalette(element);
+        float before = sprintAge;
+        sprintAge += Time.deltaTime;
+        Vector2 forward = player.TravelDirection.normalized;
+        Vector3 center = body.position + Vector3.up * (.5f * BodyHeight - .5f * body.lossyScale.y);
+        float angle = Mathf.Atan2(forward.y, forward.x) * Mathf.Rad2Deg;
+        wave.transform.SetPositionAndRotation(center, Quaternion.Euler(0, 0, angle));
+        wave.transform.localScale = Vector3.one * (BodyHeight * 1.5f);
+        int frame = Mathf.FloorToInt(sprintAge * 20f) % shell.Length;
+        if (shell[frame] == null) shell[frame] = CreateShell(frame, palette.rim, palette.mist, fill / 3f);
+        wave.sprite = shell[frame];
+        wave.color = new Color(1, 1, 1, Mathf.Min(level, 3) * .33f);
+
+        // Emission ends early. The detached segment continues down the flank.
+        int count = level switch { 7 => 4, 8 => 9, 9 => streams.Length, _ => 0 };
+        for (int i = 0; i < streams.Length; i++)
+        {
+            var line = streams[i];
+            bool start = !line.enabled || before == 0f;
+            line.enabled = i < count;
+            if (!line.enabled) continue;
+            ref Gust g = ref gusts[i];
+            if (start || sprintAge >= g.born + g.duration)
+            {
+                g.duration = .23f + .16f * Sample();
+                g.born = sprintAge - (start ? Mathf.Repeat(i * .381966f, 1f) * g.duration : 0f);
+                g.release = .16f + .56f * Sample();
+                g.thickness = Mathf.Lerp(.075f, .164f, Sample());
+                // Alternate the central flow and the flanks independently on each side.
+                float side = i % 2 == 0 ? 1f : -1f;
+                g.lane = side * (i % 4 < 2 ? .025f + .39f * Sample() : .47f + .49f * Sample());
+                g.tint = Sample() < .5f ? palette.rim : new Color32(255,191,41,255);
+                g.bend = .12f + .35f * Sample();
+            }
+            float t = (sprintAge - g.born) / g.duration;
+            float tail = Mathf.Max(0f, t - g.release);
+            float fade = Mathf.SmoothStep(0,1,t * 11f) * (1f - Mathf.SmoothStep(0,1,(t-.62f)/.38f));
+            Color tint = g.tint;
+            float erosion = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.41f,.9f,t));
+            tint.a = fade * .92f * (1f - .68f * erosion);
+            line.startColor = tint;
+            tint.a = 0f;
+            line.endColor = tint;
+            line.widthMultiplier = g.thickness * (1f - .32f * erosion);
+            for (int j = 0; j < line.positionCount; j++)
+            {
+                float phase = Mathf.Lerp(tail,t,j / (line.positionCount - 1f));
+                float k = phase * (1.65f - .65f * phase);
+                float x = Mathf.Lerp(VNose,VBack,k);
+                float lane = Mathf.Clamp(g.lane * (1f + g.bend * (.48f - k)), -.92f, .92f);
+                float y = lane * VHalf(k);
+                line.SetPosition(j, new Vector3(x,y,0) * .5f);
+            }
+        }
+
+        if (level < 7) return;
+        // Let the full width of the veil and individual gusts dissolve into the same wake.
+        Vector2 lateral = Vector2.Perpendicular(forward);
+        Vector2 delta = (Vector2)transform.position - previousPosition;
+        float dt = Mathf.Max(.001f, Time.deltaTime);
+        nextPowder = Mathf.Max(nextPowder, before);
+        while (nextPowder <= sprintAge)
+        {
+            Vector2 origin = (Vector2)center - delta * ((sprintAge-nextPowder)/dt);
+            Vector2 carry = Vector2.ClampMagnitude(delta/dt, 13f) * .27f;
+            int bands = level - 2;
+            for (int j = 0; j < bands; j++)
+            {
+                float k = .56f + .33f * Sample();
+                float lane = 2f * (j + Sample()) / bands - 1f;
+                Vector2 point = origin + BodyHeight * .75f *
+                    (forward * Mathf.Lerp(VNose,VBack,k) + lateral * (VHalf(k)*lane));
+                ShedMist(point, carry, lateral, Color.Lerp(palette.rim,Color.white,Sample()),angle);
+            }
+            for (int i = 0; i < count; i++)
+            {
+                ref Gust gust = ref gusts[i];
+                float age = (sprintAge - gust.born) / gust.duration;
+                if (age < .42f || age > .91f || Sample() > .58f) continue;
+                var line = streams[i];
+                int knot = Mathf.RoundToInt(Mathf.Lerp(6,23,Sample()));
+                Vector2 point = line.transform.TransformPoint(line.GetPosition(knot));
+                ShedMist(point + origin - (Vector2)center, carry, lateral, gust.tint, angle);
+            }
+            nextPowder += .043f - (level - 6) * .003f;
+        }
+
+        if (sprintAge >= nextStar)
+        {
+            float side = Sample() < .5f ? -1f : 1f;
+            Vector2 point = (Vector2)center + Vector2.Perpendicular(forward) * side * (.7f + .2f * Sample())
+                - forward * (.24f + .58f * Sample());
+            Emit(star, point, -forward * .5f, Vector2.one * (.28f + .16f * Sample()), 15f * Sample(),
+                palette.star, .19f, .25f);
+            nextStar = sprintAge + .08f + .19f * Sample();
+        }
+    }
+
+    // V자 윤곽과 반투명 막을 한 장의 그림으로 생성
+    private static Sprite CreateShell(int frame, Color sky, Color mist, float fill)
+    {
+        const int n = 208;
+        var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        var pixels = new Color32[n * n];
+
+        float phase = frame * Mathf.PI * .5f;
+        float length = VNose - VBack;
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float u = (x + .5f) * 2 / n - 1f, v = (y + .5f) * 2 / n - 1f;
+                u *= 1.3f; v *= 1.3f;
+                float k = (VNose - u) / length;
+                float noise = Mathf.Sin(13 * u + 9 * v + phase) * Mathf.Sin(17 * v - 7 * u - phase);
+
+                // d: V 윤곽까지의 거리 (안쪽은 음수)
+                // Clip the leading edge to the actual V, reserving soft spill for the wake.
+                if (k < 0f) continue;
+                float slope = VSlope(Mathf.Clamp01(k)) / length;
+                float d = (Mathf.Abs(v) - VHalf(k)) / Mathf.Sqrt(1f + slope * slope);
+                float rearSoftness = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.46f,.8f,k));
+                float mask = Mathf.Lerp(Mathf.Clamp01(.5f - d * 80f), 1f, rearSoftness);
+                // Keep the crest on the original V. Only the surrounding mist billows.
+                float cloud = Mathf.PerlinNoise(3f + u * 3f + .16f * Mathf.Cos(phase),
+                    5f + v * 5f + .16f * Mathf.Sin(phase)) - .5f;
+                float edge = d + .056f * cloud + .012f * noise;
+                float along = Mathf.Clamp01(k);
+                float width = Mathf.Lerp(.066f, .009f, Mathf.Pow(along,.78f));
+                float inside = d + .36f * width * (1f - rearSoftness);
+                float rim = Mathf.Exp(-inside*inside / (width*width));
+                float strength = 1f - Mathf.SmoothStep(0,1,Mathf.InverseLerp(.08f,.91f,along));
+                float veil = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-.12f,.17f,edge));
+                float halo = Mathf.Exp(-edge*edge/.023f);
+                float fog = Mathf.Clamp01(.47f + .21f * cloud + .035f * noise);
+                float breakup = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.44f,.9f,k));
+                float tail = 1f - Mathf.SmoothStep(0,1,Mathf.InverseLerp(.31f,1.05f,k + cloud*.21f));
+                tail *= 1f - breakup * (.32f + .2f * noise + .4f * cloud);
+                Color c = Color.Lerp(mist, sky, .76f*halo);
+                c = Color.Lerp(c, Color.white, rim*(.58f + .42f*strength));
+                float shield = Mathf.Min(.97f, fog*veil + (.12f + .34f*strength)*halo + (.18f + .37f*strength)*rim);
+                float outline = .97f * rim * (.5f + .5f * strength);
+                c.a = Mathf.Lerp(outline, shield, fill) * tail * mask;
+                pixels[y * n + x] = c;
+            }
+        tex.SetPixels32(pixels);
+        tex.Apply(false, true);
+        return Sprite.Create(tex, new Rect(0, 0, n, n), Vector2.one * .5f, 160f, 0, SpriteMeshType.FullRect);
+    }
+    private void ShedMist(Vector2 point, Vector2 carry, Vector2 lateral, Color tint, float angle)
+    {
+        float scatter = Sample() * 2f - 1f;
+        Vector2 drift = carry + lateral * (scatter * 1.6f) - Vector2.Perpendicular(lateral) * (Sample() - .8f);
+        float size = .085f + .13f * Sample();
+        tint.a = Mathf.Lerp(.41f,.19f,Mathf.InverseLerp(.085f,.215f,size));
+        Emit(softGrain, point, drift, new Vector2(size*1.2f,size), angle,
+            tint, .16f + .13f * Sample(), 1.36f);
     }
 
     private void Emit(Sprite sprite, Vector2 position, Vector2 drift, Vector2 size, float angle,
@@ -319,31 +492,6 @@ public sealed class PlayerSprintDust : MonoBehaviour
         return 1f - Mathf.SmoothStep(0f, 1f, diamond);
     }
 
-    private static float WindDensity(Vector2 point)
-    {
-        // The center leads the rush while both ends sweep back around the character.
-        float span = (point.y - 0.5f) * 2f;
-        float curve = 0.79f - 0.63f * span * span;
-        float taper = 1f - Mathf.SmoothStep(0f, 1f, (Mathf.Abs(span) - 0.52f) / 0.44f);
-        float distance = Mathf.Abs(point.x - curve);
-        float core = 1f - Mathf.SmoothStep(0f, 1f, distance / 0.088f);
-        float glow = 1f - Mathf.SmoothStep(0f, 1f, distance / 0.20f);
-        return Mathf.Max(core, glow * 0.32f) * taper;
-    }
-
-    private static float WindAuraDensity(Vector2 point)
-    {
-        float span = (point.y - 0.5f) * 2f;
-        float curve = 0.77f - 0.63f * span * span;
-        float taper = 1f - Mathf.SmoothStep(0f, 1f, (Mathf.Abs(span) - 0.45f) / 0.52f);
-        float depth = curve - point.x;
-        float edgeGlow = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Abs(depth) / 0.17f);
-        // A translucent surface connects the rim to a soft trailing edge.
-        float membrane = Mathf.SmoothStep(0f, 1f, depth / 0.075f)
-            * (1f - Mathf.SmoothStep(0f, 1f, depth / 0.56f));
-        return Mathf.Max(edgeGlow, membrane * 0.81f) * taper;
-    }
-
     private static float ArrowDensity(Vector2 point)
     {
         float span = Mathf.Abs(point.y - 0.5f);
@@ -364,9 +512,14 @@ public sealed class PlayerSprintDust : MonoBehaviour
     {
         ReleaseSprite(dustSprite);
         ReleaseSprite(sparkSprite);
-        ReleaseSprite(windSprite);
+        ReleaseSprite(softGrain);
+        foreach (var sprite in shell) ReleaseSprite(sprite);
+
+
+        ReleaseSprite(star);
         ReleaseSprite(arrowSprite);
-        ReleaseSprite(auraSprite);
+        Destroy(streamFalloff);
+        Destroy(additive);
     }
 
     private static void ReleaseSprite(Sprite sprite)
