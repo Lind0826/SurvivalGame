@@ -28,6 +28,10 @@ namespace Lind.CapeHero
         private float flightWeight;
         private float driftWeight;
         private Vector2 glideDirection;
+        private const int CasterFlightFrameCount = 8;
+        private readonly Sprite[,] casterGlideViews = new Sprite[8, CasterFlightFrameCount];
+        private readonly Sprite[,] casterDashViews = new Sprite[8, CasterFlightFrameCount];
+        private float casterFlightPhase;
         private readonly Sprite[][] throwViewsBySector = new Sprite[8][];
         private readonly Sprite[][] punchViewsBySector = new Sprite[8][];
         private Sprite[] chargeFrames;
@@ -145,6 +149,28 @@ namespace Lind.CapeHero
             }
         }
 
+        private static void LoadCasterFlight(string name, Sprite[,] destination)
+        {
+            var texture = Resources.Load<Texture2D>($"LindCapeHero/{name}");
+            if (texture == null || texture.width != 1792 || texture.height != 1984)
+                return;
+
+            const int width = 224;
+            const int height = 248;
+            // The padded flight cells retain the standing sprite's pivot and world scale.
+            var pivot = new Vector2(.5f, 96f / height);
+            for (int row = 0; row < ViewNames.Length; row++)
+            {
+                int sector = (row + 6) % ViewNames.Length;
+                for (int frame = 0; frame < CasterFlightFrameCount; frame++)
+                {
+                    var rect = new Rect(frame * width, (7 - row) * height, width, height);
+                    destination[sector, frame] =
+                        Sprite.Create(texture, rect, pivot, 128f, 0, SpriteMeshType.FullRect);
+                }
+            }
+        }
+
         private void Awake()
         {
             body = GetComponent<SpriteRenderer>();
@@ -153,6 +179,8 @@ namespace Lind.CapeHero
             basePosition = restingPosition = transform.localPosition;
             baseScale = restingScale = transform.localScale;
             restingRotation = transform.localRotation;
+            LoadCasterFlight("CasterGlide", casterGlideViews);
+            LoadCasterFlight("CasterDash", casterDashViews);
             if (firePoint == null)
                 firePoint = FindFirePoint();
             LoadViews(FireCasterAtlas, views);
@@ -363,22 +391,29 @@ namespace Lind.CapeHero
             float delta = Time.deltaTime;
             bool flying = player.IsSprintingForVisual;
             bool drifting = player.IsWalkingForVisual;
-            flightWeight = Mathf.MoveTowards(flightWeight, flying ? 1f : 0f, delta * 8f);
-            driftWeight = Mathf.MoveTowards(driftWeight, drifting ? 1f : 0f, delta * 7f);
-            hoverPhase += delta * (3.4f + 2.0f * flightWeight);
+            flightWeight = Mathf.Lerp(flightWeight, flying ? 1f : 0f, 1f - Mathf.Exp(-delta * 6f));
+            driftWeight = Mathf.Lerp(driftWeight, flying || drifting ? 1f : 0f, 1f - Mathf.Exp(-delta * 5f));
+            hoverPhase = Mathf.Repeat(hoverPhase + delta * (3.35f + .25f * flightWeight), 2f * Mathf.PI);
+            casterFlightPhase = Mathf.Repeat(casterFlightPhase +
+                delta * Mathf.Lerp(1f, 2f, flightWeight), 1f);
+
             Sprite view = views[sector];
+            bool attacking = player.TryGetCasterAttack(out bool ranged, out float progress);
+            if (!attacking && driftWeight > .15f)
+            {
+                int frame = (int)(casterFlightPhase * CasterFlightFrameCount);
+                var flightViews = flightWeight >= .5f ? casterDashViews : casterGlideViews;
+                view = flightViews[sector, frame] ?? view;
+            }
             if (view != null) body.sprite = view;
             body.flipX = restingFlip;
 
-            float bob = Mathf.Sin(hoverPhase) * Mathf.Lerp(.055f, .027f, flightWeight);
-            float lift = .19f + flightWeight * .16f + driftWeight * .045f + bob;
-            glideDirection = Vector2.Lerp(glideDirection, direction * Mathf.Max(flightWeight, driftWeight),
-                1f - Mathf.Exp(-delta * 7f));
-            float flightSway = Mathf.Sin(hoverPhase + .7f) * 2.2f * flightWeight;
-            float lean = -glideDirection.x * (5f + flightWeight * 14f) + flightSway;
-            Vector2 slide = glideDirection * (.05f + .065f * flightWeight);
-            lift += driftWeight * .018f * Mathf.Sin(hoverPhase * .55f);
-            bool attacking = player.TryGetCasterAttack(out bool ranged, out float progress);
+            float bob = Mathf.Sin(hoverPhase) * Mathf.Lerp(.031f, .014f, flightWeight);
+            float lift = .19f + driftWeight * .046f + flightWeight * .075f + bob;
+            glideDirection = Vector2.Lerp(glideDirection, direction * driftWeight,
+                1f - Mathf.Exp(-delta * 5f));
+            float lean = -glideDirection.x * Mathf.Lerp(5f, 9f, flightWeight);
+            Vector2 slide = glideDirection * Mathf.Lerp(.035f, .065f, flightWeight);
             if (attacking && ranged && throwViewsBySector[sector] != null)
             {
                 int frame = Mathf.Min(7, (int)(progress * 8f));
@@ -498,6 +533,11 @@ namespace Lind.CapeHero
 
         private void OnDestroy()
         {
+            foreach (var sprite in casterGlideViews)
+                if (sprite != null) Destroy(sprite);
+            foreach (var sprite in casterDashViews)
+                if (sprite != null) Destroy(sprite);
+
             foreach (var cut in pieces.Values)
             {
                 Destroy(cut.top);
@@ -543,7 +583,8 @@ namespace Lind.CapeHero
             if (body == null) return;
             if (casterFlame != null) casterFlame.enabled = false;
 
-            flightWeight = driftWeight = hoverPhase = 0f;
+            flightWeight = driftWeight = hoverPhase = casterFlightPhase = 0f;
+            glideDirection = Vector2.zero;
             idleWeight = 0f;
             idleTime = 0f;
             movementPhase = 0f;

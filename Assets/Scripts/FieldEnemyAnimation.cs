@@ -8,10 +8,14 @@ public sealed class FieldEnemyAnimation
 
     // Existing facing order: South, SouthWest, West, NorthWest, North, NorthEast, East, SouthEast.
     private static readonly int[] RowByFacing = { 0, 1, 1, 2, 2, 2, 1, 1 };
-    private static readonly string[] RowNames = { "South", "East", "North" };
+    private static readonly int[] SkeletonRowByFacing = { 0, 1, 2, 3, 4, 3, 2, 1 };
+    private static readonly string[] DragonRowNames = { "South", "East", "North" };
+    private static readonly string[] SkeletonRowNames =
+        { "South", "SouthEast", "East", "NorthEast", "North" };
 
-    private readonly Sprite[,] walk = new Sprite[3, FramesPerCycle];
-    private readonly Sprite[,] attack = new Sprite[3, FramesPerCycle];
+    private readonly Sprite[,] walk;
+    private readonly Sprite[,] attack;
+    private readonly bool dragon;
     private readonly bool restingFlip;
     private readonly float strideLift;
     private float phase;
@@ -20,6 +24,11 @@ public sealed class FieldEnemyAnimation
 
     private FieldEnemyAnimation(SpriteRenderer source, Sprite[] sprites, bool dragon)
     {
+        this.dragon = dragon;
+        string[] rowNames = dragon ? DragonRowNames : SkeletonRowNames;
+        walk = new Sprite[rowNames.Length, FramesPerCycle];
+        attack = new Sprite[rowNames.Length, FramesPerCycle];
+
         var visual = new GameObject("AnimatedMonsterVisual");
         visual.transform.SetParent(source.transform, false);
 
@@ -42,7 +51,7 @@ public sealed class FieldEnemyAnimation
                 frame < 0 || frame >= FramesPerCycle)
                 continue;
 
-            int row = Array.IndexOf(RowNames, parts[1]);
+            int row = Array.IndexOf(rowNames, parts[1]);
             if (row >= 0)
             {
                 var cycle = parts[0] == "Walk" ? walk : attack;
@@ -73,7 +82,7 @@ public sealed class FieldEnemyAnimation
         Sprite pose = null;
         float lift = 0f;
         float tilt = 0f;
-        int row = RowByFacing[facing];
+        int row = (dragon ? RowByFacing : SkeletonRowByFacing)[facing];
         bool mirrored = facing is 1 or 2 or 3;
 
         if (attackFrame >= 0)
@@ -96,7 +105,7 @@ public sealed class FieldEnemyAnimation
         }
 
         Renderer.sprite = pose != null ? pose : idle;
-        Renderer.flipX = pose != null ? mirrored && row == 1 : restingFlip;
+        Renderer.flipX = pose != null ? mirrored && (!dragon || row == 1) : restingFlip;
         Renderer.transform.localPosition = new Vector3(0f, lift, 0f);
         Renderer.transform.localRotation = Quaternion.Euler(0f, 0f, tilt);
     }

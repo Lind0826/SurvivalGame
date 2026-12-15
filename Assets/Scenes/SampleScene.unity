@@ -3715,7 +3715,7 @@ CircleCollider2D:
   m_CompositeOperation: 0
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
-  m_Radius: 0.38
+  m_Radius: 0.35
 --- !u!212 &632012130
 SpriteRenderer:
   serializedVersion: 2
@@ -14112,7 +14112,7 @@ CircleCollider2D:
   m_CompositeOperation: 0
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
-  m_Radius: 0.36
+  m_Radius: 0.31
 --- !u!212 &1903600003
 SpriteRenderer:
   serializedVersion: 2
@@ -14221,6 +14221,7 @@ MonoBehaviour:
     type: 3}
   arrowSprite: {fileID: 21300000, guid: aaa2b36107254bf7aa885db9c2c10475, type: 3}
   arrowSpeed: 9
+  arrowLaunchDistance: 0.5
 --- !u!50 &1903600006
 Rigidbody2D:
   serializedVersion: 5

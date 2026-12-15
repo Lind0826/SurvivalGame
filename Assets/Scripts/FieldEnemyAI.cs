@@ -27,6 +27,7 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
     [SerializeField] private Projectile arrowPrefab;
     [SerializeField] private Sprite arrowSprite;
     [SerializeField, Min(0.1f)] private float arrowSpeed = 9f;
+    [SerializeField, Min(0f)] private float arrowLaunchDistance = 0.42f;
 
     private const float KnockbackDuration = 0.2f;
     private Vector2 attackDirection = Vector2.down;
@@ -337,7 +338,7 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
 
             Vector2 launchPosition =
                 (Vector2)transform.position +
-                attackDirection * 0.42f;
+                attackDirection * arrowLaunchDistance;
 
             Projectile arrow = Instantiate(
                 arrowPrefab,
