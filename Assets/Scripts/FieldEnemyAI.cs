@@ -15,6 +15,7 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
 
     [Header("공격 전조 (플레이어가 피격 직전에 회피를 입력할 시간)")]
     public float attackWindup = 0.35f;
+    [SerializeField] private bool showWindupTint = true;
     public Color telegraphColor = new Color(1f, 0.85f, 0.2f);
 
     [Header("상태 효과")]
@@ -63,6 +64,17 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
         rb = GetComponent<Rigidbody2D>();
         startPosition = transform.position;
         sr = GetComponentInChildren<SpriteRenderer>();
+
+        if (sr != null && TryGetComponent<FieldDropObject>(out var drop) && drop.IsBoss)
+        {
+            Texture2D atlas = Resources.Load<Texture2D>("EmberWyrmAtlas");
+            if (atlas != null && atlas.width == 1920 && atlas.height == 1920)
+            {
+                gameObject.AddComponent<DragonBossCombat>().Initialize(sr, atlas);
+                enabled = false;
+                return;
+            }
+        }
 
         visualAnimation = FieldEnemyAnimation.Create(gameObject.name, sr);
 
@@ -419,7 +431,7 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
     {
         if (sr != null)
         {
-            sr.color = on ? telegraphColor : baseColor;
+            sr.color = on && showWindupTint && arrowPrefab == null ? telegraphColor : baseColor;
         }
     }
 }

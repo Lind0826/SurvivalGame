@@ -100,7 +100,14 @@ public class GameFlowManager : MonoBehaviour
 
     [Header("화면 패널")]
     [Header("필드 모드 전투 대상")]
-    [SerializeField] private GameObject[] fieldObjects;
+    [SerializeField] private FieldDropObject[] firstStageEnemies;
+    [SerializeField] private GameObject fieldBoss;
+    [SerializeField] private Vector2 fieldBossEntry = new Vector2(1f, -1.5f);
+    private FieldDungeonMap firstDungeon, bossDungeon;
+    private FieldStageGate fieldGate;
+    public SpriteRenderer FieldMapSurface => (IsFieldBossStage ? bossDungeon : firstDungeon)?.Surface;
+    private PlayerController fieldPlayer;
+    public bool IsFieldBossStage { get; private set; }
     [SerializeField] private GameObject roomPanel;
     [SerializeField] private GameObject playingHudPanel;
     [SerializeField] private GameObject resultPanel;
@@ -140,6 +147,51 @@ public class GameFlowManager : MonoBehaviour
             Input.GetKeyDown(KeyCode.Escape))
         {
             EnterRoom();
+            return;
+        }
+
+        UpdateFieldStage();
+    }
+
+    private void UpdateFieldStage()
+    {
+        if (currentState != FlowState.Playing || selectedMode != GameMode.Field || IsFieldBossStage ||
+            fieldBoss == null || firstDungeon == null || bossDungeon == null || firstStageEnemies == null || firstStageEnemies.Length == 0)
+            return;
+
+        foreach (var enemy in firstStageEnemies)
+            if (enemy == null || !enemy.IsDefeated) return;
+
+        if (fieldPlayer == null) fieldPlayer = FindFirstObjectByType<PlayerController>();
+        if (fieldPlayer == null || fieldPlayer.HealthRatio <= 0f) return;
+
+        if (fieldGate == null)
+        {
+            var gate = new GameObject("Field Stage Gate");
+            gate.transform.SetParent(transform, false);
+            gate.transform.position = firstDungeon.GatePosition;
+            fieldGate = gate.AddComponent<FieldStageGate>();
+            fieldGate.Initialize();
+        }
+
+        fieldGate.gameObject.SetActive(true);
+        if (!fieldGate.Tick(fieldPlayer.transform.position)) return;
+
+        IsFieldBossStage = true;
+        ClearProjectiles();
+        RefreshBattleMaps();
+        Teleport(fieldPlayer.gameObject, fieldBossEntry);
+        fieldBoss.SetActive(true);
+        foreach (var resettable in fieldBoss.GetComponents<IResettable>())
+            resettable.ResetState();
+    }
+
+    private static void ClearProjectiles()
+    {
+        foreach (var shot in FindObjectsByType<Projectile>(FindObjectsSortMode.None))
+        {
+            shot.gameObject.SetActive(false);
+            Destroy(shot.gameObject);
         }
     }
 
@@ -186,15 +238,12 @@ public class GameFlowManager : MonoBehaviour
         bool isPvpBot = isPlaying &&
                         selectedMode == GameMode.PvPBot;
 
-        if (fieldMap != null)
-        {
-            fieldMap.SetActive(isField);
-        }
-
-        if (pvpBotMap != null)
-        {
-            pvpBotMap.SetActive(isPvpBot);
-        }
+        bool showBossMap = isField && IsFieldBossStage;
+        if (fieldMap != null) fieldMap.SetActive(false);
+        if (pvpBotMap != null) pvpBotMap.SetActive(isPvpBot);
+        if (firstDungeon != null) firstDungeon.gameObject.SetActive(isField && !showBossMap);
+        if (bossDungeon != null) bossDungeon.gameObject.SetActive(showBossMap);
+        if (fieldGate != null && (!isField || showBossMap)) fieldGate.gameObject.SetActive(false);
     }
 
     public void IncreaseBotCount() => SetBotCount(botCount + 1);
@@ -217,9 +266,8 @@ public class GameFlowManager : MonoBehaviour
             SpiritRewardManager.Instance?.DiscardPendingSpirits();
         }
 
-        if (currentState != FlowState.Room && selectedMode == GameMode.PvPBot)
-            foreach (var shot in FindObjectsByType<Projectile>(FindObjectsSortMode.None))
-                Destroy(shot.gameObject);
+        if (currentState != FlowState.Room) ClearProjectiles();
+        IsFieldBossStage = false;
         currentState = FlowState.Room;
         Time.timeScale = 1f;
 
@@ -228,8 +276,25 @@ public class GameFlowManager : MonoBehaviour
         ApplyModeTargets();
     }
 
+    private bool PrepareFieldDungeons()
+    {
+        if (firstDungeon != null && bossDungeon != null) return true;
+        Sprite first = Resources.Load<Sprite>("FieldDungeon1");
+        Sprite boss = Resources.Load<Sprite>("FieldDungeon2");
+        if (first == null || boss == null)
+        {
+            Debug.LogError("필드 던전 바닥 리소스를 불러올 수 없습니다.");
+            return false;
+        }
+
+        firstDungeon = FieldDungeonMap.Create(transform, "Field Dungeon 1", first);
+        bossDungeon = FieldDungeonMap.Create(transform, "Field Dungeon 2", boss);
+        return true;
+    }
+
     public void StartGame()
     {
+        if (selectedMode == GameMode.Field && !PrepareFieldDungeons()) return;
         botCount = Mathf.Clamp(botCount, 1, MaxBotCount);
 
         if (selectedMode == GameMode.PvPBot &&
@@ -239,6 +304,8 @@ public class GameFlowManager : MonoBehaviour
             return;
         }
 
+        IsFieldBossStage = false;
+        if (fieldGate != null) fieldGate.gameObject.SetActive(false);
         currentState = FlowState.Playing;
         SpiritRewardManager.Instance?.BeginRewards();
         Time.timeScale = 1f;
@@ -369,16 +436,10 @@ public class GameFlowManager : MonoBehaviour
             ClearSpawnedBots();
         }
 
-        if (fieldObjects != null)
-        {
-            foreach (var obj in fieldObjects)
-            {
-                if (obj != null)
-                {
-                    obj.SetActive(isField);
-                }
-            }
-        }
+        if (fieldBoss != null) fieldBoss.SetActive(false);
+        if (firstStageEnemies != null)
+            foreach (var enemy in firstStageEnemies)
+                if (enemy != null) enemy.gameObject.SetActive(isField);
     }
 
     // ---------- PvP 봇 생성 및 제거 ----------

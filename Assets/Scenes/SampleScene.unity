@@ -2239,10 +2239,11 @@ MonoBehaviour:
   spawnAreaCenter: {x: 0, y: 0}
   spawnAreaSize: {x: 10, y: 6}
   minSpawnDistance: 3
-  fieldObjects:
-  - {fileID: 632012127}
-  - {fileID: 1903600000}
-  - {fileID: 1202413604}
+  firstStageEnemies:
+  - {fileID: 632012128}
+  - {fileID: 1903600001}
+  fieldBoss: {fileID: 1202413604}
+  fieldBossEntry: {x: 1, y: -1.5}
   roomPanel: {fileID: 39079852}
   playingHudPanel: {fileID: 689800509}
   resultPanel: {fileID: 1836821346}
@@ -3038,7 +3039,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CameraFollow
   target: {fileID: 1886802440}
   smoothTime: 0.1
-  fieldMapBounds: {fileID: 1255681922}
   pvpBotMapBounds: {fileID: 1585297399}
 --- !u!1 &544921488
 GameObject:
@@ -3809,6 +3809,7 @@ MonoBehaviour:
   enableKnockback: 1
   attackKnockbackForce: 5
   attackWindup: 0.35
+  showWindupTint: 0
   telegraphColor: {r: 1, g: 0.85, b: 0.2, a: 1}
   statusImmune: 0
   facingSprites:
@@ -3823,6 +3824,7 @@ MonoBehaviour:
   arrowPrefab: {fileID: 0}
   arrowSprite: {fileID: 0}
   arrowSpeed: 9
+  arrowLaunchDistance: 0.42
 --- !u!50 &632012133
 Rigidbody2D:
   serializedVersion: 5
@@ -4336,7 +4338,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.392}
+  m_Color: {r: 1, g: 1, b: 1, a: 0}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -8173,7 +8175,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1202413605
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8319,6 +8321,7 @@ MonoBehaviour:
   enableKnockback: 1
   attackKnockbackForce: 5
   attackWindup: 0.35
+  showWindupTint: 1
   telegraphColor: {r: 1, g: 0.85, b: 0.2, a: 1}
   statusImmune: 1
   facingSprites:
@@ -8333,6 +8336,7 @@ MonoBehaviour:
   arrowPrefab: {fileID: 0}
   arrowSprite: {fileID: 0}
   arrowSpeed: 9
+  arrowLaunchDistance: 0.42
 --- !u!50 &1202413610
 Rigidbody2D:
   serializedVersion: 5
@@ -13936,7 +13940,7 @@ MonoBehaviour:
   mageRangedDamage: 25
   mageRangedInterval: 0.45
   magicSkillKey: 113
-  equippedElement: 2
+  equippedElement: 3
   magicSkillCooldown: 3
   magicDamage: 15
   magicProjectileSpeed: 12
@@ -14206,6 +14210,7 @@ MonoBehaviour:
   enableKnockback: 1
   attackKnockbackForce: 5
   attackWindup: 0.55
+  showWindupTint: 1
   telegraphColor: {r: 1, g: 0.85, b: 0.2, a: 1}
   statusImmune: 0
   facingSprites:

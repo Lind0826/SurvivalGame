@@ -8,6 +8,10 @@ public class FieldDropObject : MonoBehaviour, IResettable
     [SerializeField] private bool isBoss = false;
 
     private float initialHp;
+    public bool IsDefeated => hp <= 0f;
+    public bool IsBoss => isBoss;
+    public float CurrentHealth => hp;
+    public float MaxHealth => initialHp;
     public float HealthRatio => Mathf.Clamp01(hp / Mathf.Max(.001f, initialHp));
     private PlayerResourceBars bars;
     private Vector3 startPosition;

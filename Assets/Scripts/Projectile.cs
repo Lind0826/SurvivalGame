@@ -95,6 +95,19 @@ public class Projectile : MonoBehaviour
         slowMultiplier = slowMul;
         slowDuration = slowDur;
     }
+    public void InitEnemyMagic(GameObject shooter, float magicDamage, Vector2 velocity)
+    {
+        Init(shooter, magicDamage);
+        targetsPlayerOnly = true;
+        if (rb != null)
+        {
+            rb.gravityScale = 0f;
+            rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            rb.linearVelocity = velocity;
+        }
+        Destroy(gameObject, 2f);
+    }
+
     // 마법사 도플갱어 전용 화염구
     public void InitEnemyFireball(
         GameObject shooter,

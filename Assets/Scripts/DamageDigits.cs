@@ -20,38 +20,56 @@ public sealed class DamageDigits : MonoBehaviour
     Vector3 origin;
     float elapsed;
 
-    static Sprite Glyph(int id, bool critical)
+    static void BuildGlyphAtlas()
     {
-        int style = critical ? 1 : 0;
-        if (glyphs[style,id]) return glyphs[style,id];
-        const int w = 14, h = 20; // Two texels per dot allow a half-dot outline.
-        var tex = new Texture2D(w,h,TextureFormat.RGBA32,false) {
-            filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp
-        };
-        Color32[] pixels = new Color32[w*h];
-        Color32 outline = critical ? new Color32(142,52,9,255) : new Color32(104,58,15,255);
-        Color32 gold = critical ? new Color32(255,169,31,255) : new Color32(255,199,48,255);
-        for (int pass=0;pass<2;pass++)
-        for (int y=0;y<7;y++)
-        for (int x=0;x<5;x++)
+        if (glyphs[0, 0]) return;
+
+        // Every renderer uses the same atlas. Its sprite rectangle selects the character.
+        const int glyphWidth = 14, glyphHeight = 20;
+        int count = rows.GetLength(0);
+        int width = glyphWidth * count;
+        var texture = new Texture2D(width, glyphHeight * 2, TextureFormat.RGBA32, false)
         {
-            if ((rows[id,y] & (16>>x)) == 0) continue;
-            int p = 2*((8-y)*w+x+1);
-            if (pass == 0)
+            filterMode = FilterMode.Point,
+            wrapMode = TextureWrapMode.Clamp
+        };
+        var pixels = new Color32[width * texture.height];
+        for (int style = 0; style < 2; style++)
+        {
+            Color32 outline = style == 1 ? new Color32(142, 52, 9, 255) : new Color32(104, 58, 15, 255);
+            Color32 gold = style == 1 ? new Color32(255, 169, 31, 255) : new Color32(255, 199, 48, 255);
+            for (int id = 0; id < count; id++)
             {
-                for (int j=-1;j<=2;j++)
-                for (int i=-1;i<=2;i++)
-                    pixels[p+j*w+i] = outline;
-            }
-            else
-            {
-                float t = Mathf.InverseLerp(1,6,y);
-                pixels[p] = pixels[p+1] = pixels[p+w] = pixels[p+w+1] = Color32.Lerp(Color.white, gold, t);
+                int cell = style * glyphHeight * width + id * glyphWidth;
+                for (int pass = 0; pass < 2; pass++)
+                for (int y = 0; y < 7; y++)
+                for (int x = 0; x < 5; x++)
+                {
+                    if ((rows[id, y] & (16 >> x)) == 0) continue;
+                    int pixel = cell + 2 * ((8 - y) * width + x + 1);
+                    if (pass == 0)
+                    {
+                        for (int dy = -1; dy <= 2; dy++)
+                        for (int dx = -1; dx <= 2; dx++)
+                            pixels[pixel + dy * width + dx] = outline;
+                    }
+                    else
+                    {
+                        Color32 ink = Color32.Lerp(Color.white, gold, Mathf.InverseLerp(1, 6, y));
+                        pixels[pixel] = pixels[pixel + 1] = pixels[pixel + width] = pixels[pixel + width + 1] = ink;
+                    }
+                }
             }
         }
-        tex.SetPixels32(pixels);
-        tex.Apply(false,true);
-        return glyphs[style,id] = Sprite.Create(tex,new Rect(0,0,w,h),Vector2.one*.5f,64,0,SpriteMeshType.FullRect);
+
+        texture.SetPixels32(pixels);
+        texture.Apply(false, true);
+        for (int style = 0; style < 2; style++)
+        for (int id = 0; id < count; id++)
+        {
+            var rect = new Rect(id * glyphWidth, style * glyphHeight, glyphWidth, glyphHeight);
+            glyphs[style, id] = Sprite.Create(texture, rect, Vector2.one * .5f, 64, 0, SpriteMeshType.FullRect);
+        }
     }
 
     public static void Show(Vector3 position,float amount,bool critical)
@@ -64,17 +82,19 @@ public sealed class DamageDigits : MonoBehaviour
         fx.digits = new SpriteRenderer[label.Length];
         // Keep combat text independent of scene lighting.
         if (!unlitDigits) unlitDigits = new Material(Shader.Find("Sprites/Default"));
-        float width = label.Length*6 - (label.Contains(".") ? 3 : 0);
+        BuildGlyphAtlas();
+        const int letterAdvance = 7, decimalAdvance = 4;
+        float width = label.Length * letterAdvance - (label.Contains(".") ? letterAdvance - decimalAdvance : 0);
         float left = -width*.5f;
         for (int i=0;i<label.Length;i++)
         {
             char c = label[i];
             int id = c=='-' ? 10 : c=='.' ? 11 : c=='!' ? 12 : c-'0';
-            float advance = id==11 ? 3 : 6;
+            float advance = id == 11 ? decimalAdvance : letterAdvance;
             var sr = fx.digits[i] = new GameObject("Digit").AddComponent<SpriteRenderer>();
             sr.transform.SetParent(fx.transform,false);
             sr.transform.localPosition = Vector3.right*((left+advance*.5f)/32);
-            sr.sprite = Glyph(id,critical);
+            sr.sprite = glyphs[critical ? 1 : 0, id];
             sr.sharedMaterial = unlitDigits;
             sr.sortingLayerName = "Layer 2";
             sr.sortingOrder = 150;

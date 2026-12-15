@@ -13,6 +13,8 @@ public sealed class CircleCastFx : MonoBehaviour
     static GameObject hitPrefab;
     readonly SpriteRenderer[] layers = new SpriteRenderer[11];
     CombatActor owner;
+    Transform chargeAnchor;
+    float chargeDuration;
     Phase phase;
     Color tint, highlight;
     float age, diameter;
@@ -161,6 +163,15 @@ public sealed class CircleCastFx : MonoBehaviour
         fx.Draw();
     }
 
+    public static CircleCastFx ChargeAt(Transform anchor, float duration, ElementType element)
+    {
+        var fx = Create(Phase.Charge, element, anchor.position);
+        fx.chargeAnchor = anchor;
+        fx.chargeDuration = Mathf.Max(.01f, duration);
+        fx.Draw();
+        return fx;
+    }
+
     public static void Launch(GameObject shot, Vector3 origin, Vector2 direction, ElementType element)
     {
         if (shot.TryGetComponent<SpriteRenderer>(out var sprite)) sprite.enabled = false;
@@ -280,8 +291,10 @@ public sealed class CircleCastFx : MonoBehaviour
     void LateUpdate()
     {
         age += Time.deltaTime;
-        if ((phase == Phase.Quake && age >= .88f) ||
-            (phase == Phase.Charge && (!owner || !owner.isActiveAndEnabled || !owner.IsCharging)) ||
+        bool chargeEnded = phase == Phase.Charge && (chargeDuration > 0f
+            ? !chargeAnchor || !chargeAnchor.gameObject.activeInHierarchy || age >= chargeDuration
+            : !owner || !owner.isActiveAndEnabled || !owner.IsCharging);
+        if ((phase == Phase.Quake && age >= .88f) || chargeEnded ||
             (phase == Phase.Flash && age >= .32f) || (phase == Phase.Wave && age >= .62f) ||
             (GameFlowManager.Instance && GameFlowManager.Instance.currentState != GameFlowManager.FlowState.Playing))
         {
@@ -298,9 +311,12 @@ public sealed class CircleCastFx : MonoBehaviour
         if (phase == Phase.Quake) Quake();
         else if (phase == Phase.Charge)
         {
-            transform.position = owner.transform.position;
-            float p = owner.ChargeProgress;
+            bool positionedCharge = chargeDuration > 0f;
+            transform.position = positionedCharge ? chargeAnchor.position : owner.transform.position;
+            float p = positionedCharge ? Mathf.Clamp01(age / chargeDuration) : owner.ChargeProgress;
             float size = 2.3f + 1.5f*p + .12f*pulse;
+            if (positionedCharge)
+                transform.localScale = Vector3.one * Mathf.Lerp(.25f, .56f, p);
             Layer(0,Mask.Halo,size,tint,.45f+.4f*p);
             Layer(1,Mask.Rays,size*1.2f,tint,.75f,age*25);
             Layer(2,Mask.Rays,size,Color.white,.45f+.45f*p,-age*23);

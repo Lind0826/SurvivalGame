@@ -61,7 +61,9 @@ public sealed class PlayerResourceBars : MonoBehaviour
     private void LateUpdate()
     {
         var flow = GameFlowManager.Instance;
-        canvas.enabled = (player != null ? player.isActiveAndEnabled : monster != null && monster.isActiveAndEnabled) &&
+        bool showMonsterBar = monster != null && monster.isActiveAndEnabled &&
+            (!monster.IsBoss || !TryGetComponent<DragonBossCombat>(out _));
+        canvas.enabled = (player != null ? player.isActiveAndEnabled : showMonsterBar) &&
             (flow == null || flow.currentState == GameFlowManager.FlowState.Playing);
         if (!canvas.enabled) return;
 

@@ -29,9 +29,14 @@ namespace Lind.CapeHero
         private float driftWeight;
         private Vector2 glideDirection;
         private const int CasterFlightFrameCount = 8;
+        // Neck positions in the padded 248 px flight cells, in ViewNames order.
+        private static readonly float[] CasterFlightNeckLines = { 138f, 139f, 143f, 139f, 138f, 132f, 127f, 132f };
         private readonly Sprite[,] casterGlideViews = new Sprite[8, CasterFlightFrameCount];
         private readonly Sprite[,] casterDashViews = new Sprite[8, CasterFlightFrameCount];
         private float casterFlightPhase;
+        private float casterSprintTilt;
+        private SpriteRenderer casterFlightHead;
+        private readonly System.Collections.Generic.Dictionary<Sprite, (Sprite torso, Sprite head)> casterFlightParts = new();
         private readonly Sprite[][] throwViewsBySector = new Sprite[8][];
         private readonly Sprite[][] punchViewsBySector = new Sprite[8][];
         private Sprite[] chargeFrames;
@@ -219,6 +224,7 @@ namespace Lind.CapeHero
 
         private void LateUpdate()
         {
+            if (casterFlightHead != null) casterFlightHead.enabled = false;
             Vector2 direction = firePoint != null ? (Vector2)firePoint.localPosition : Vector2.zero;
             int sector = 6;
             if (direction.sqrMagnitude >= 0.0001f)
@@ -353,7 +359,7 @@ namespace Lind.CapeHero
             }
             if (torso == null) torso = PoseRenderer("Cast torso");
             if (casterFlame != null) casterFlame.enabled = false;
-            movementPhase = flightWeight = driftWeight = idleWeight = 0;
+            movementPhase = flightWeight = driftWeight = idleWeight = casterSprintTilt = 0;
             body.sprite = cut.legs;
             body.flipX = flip;
             transform.localScale = restingScale;
@@ -399,11 +405,13 @@ namespace Lind.CapeHero
 
             Sprite view = views[sector];
             bool attacking = player.TryGetCasterAttack(out bool ranged, out float progress);
+            Sprite flightPose = null;
             if (!attacking && driftWeight > .15f)
             {
                 int frame = (int)(casterFlightPhase * CasterFlightFrameCount);
                 var flightViews = flightWeight >= .5f ? casterDashViews : casterGlideViews;
-                view = flightViews[sector, frame] ?? view;
+                flightPose = flightViews[sector, frame];
+                view = flightPose ?? view;
             }
             if (view != null) body.sprite = view;
             body.flipX = restingFlip;
@@ -412,7 +420,12 @@ namespace Lind.CapeHero
             float lift = .19f + driftWeight * .046f + flightWeight * .075f + bob;
             glideDirection = Vector2.Lerp(glideDirection, direction * driftWeight,
                 1f - Mathf.Exp(-delta * 5f));
-            float lean = -glideDirection.x * Mathf.Lerp(5f, 9f, flightWeight);
+            const float sidewaysSprintLean = 20f;
+            float sprintTilt = flying ? -player.SprintDirection.x * sidewaysSprintLean : 0f;
+            casterSprintTilt = Mathf.Lerp(casterSprintTilt, sprintTilt, 1f - Mathf.Exp(-delta * 6f));
+            float lean = attacking
+                ? -glideDirection.x * Mathf.Lerp(5f, 9f, flightWeight)
+                : -glideDirection.x * 5f * (1f - flightWeight) + casterSprintTilt;
             Vector2 slide = glideDirection * Mathf.Lerp(.035f, .065f, flightWeight);
             if (attacking && ranged && throwViewsBySector[sector] != null)
             {
@@ -458,8 +471,46 @@ namespace Lind.CapeHero
             transform.localPosition = restingPosition + (Vector3)slide + Vector3.up * lift;
             transform.localRotation = restingRotation * Quaternion.Euler(0f, 0f, lean);
             transform.localScale = restingScale;
+            if (flightPose != null) DrawCasterFlightPose(flightPose, sector, lean);
             if (attacking && ranged && casterFlame != null && casterFlame.enabled && throwViewsBySector[sector] != null)
                 casterFlame.transform.position = ThrowHandWorld(sector, Mathf.Min(7, (int)(progress * 8f)));
+        }
+
+        private void DrawCasterFlightPose(Sprite pose, int sector, float lean)
+        {
+            float neckLine = CasterFlightNeckLines[sector];
+            const float collarOverlap = 3f;
+            if (!casterFlightParts.TryGetValue(pose, out var parts))
+            {
+                Rect rect = pose.rect;
+                float pivotX = pose.pivot.x / rect.width;
+                var torsoRect = new Rect(rect.x, rect.y, rect.width, neckLine);
+                var headRect = new Rect(rect.x, rect.y + neckLine - collarOverlap, rect.width,
+                    rect.height - neckLine + collarOverlap);
+                parts = (
+                    Sprite.Create(pose.texture, torsoRect, new Vector2(pivotX, pose.pivot.y / neckLine),
+                        pose.pixelsPerUnit, 0, SpriteMeshType.FullRect),
+                    Sprite.Create(pose.texture, headRect, new Vector2(pivotX, collarOverlap / headRect.height),
+                        pose.pixelsPerUnit, 0, SpriteMeshType.FullRect));
+                casterFlightParts.Add(pose, parts);
+            }
+
+            if (casterFlightHead == null)
+                casterFlightHead = PoseRenderer("Caster Flight Head");
+
+            body.sprite = parts.torso;
+            casterFlightHead.sprite = parts.head;
+            casterFlightHead.color = body.color;
+            casterFlightHead.flipX = body.flipX;
+            casterFlightHead.flipY = body.flipY;
+            casterFlightHead.sortingLayerID = body.sortingLayerID;
+            casterFlightHead.sortingOrder = body.sortingOrder;
+            casterFlightHead.maskInteraction = body.maskInteraction;
+            casterFlightHead.enabled = body.enabled;
+            float neckOffset = (neckLine - pose.pivot.y) / pose.pixelsPerUnit;
+            casterFlightHead.transform.SetLocalPositionAndRotation(
+                Vector3.up * (body.flipY ? -neckOffset : neckOffset),
+                Quaternion.Euler(0f, 0f, -lean));
         }
 
         private Vector2 PoseCasterArm(Vector2 direction, bool ranged, float progress, Vector2 slide, float lift)
@@ -533,6 +584,12 @@ namespace Lind.CapeHero
 
         private void OnDestroy()
         {
+            foreach (var parts in casterFlightParts.Values)
+            {
+                Destroy(parts.torso);
+                Destroy(parts.head);
+            }
+            if (casterFlightHead != null) Destroy(casterFlightHead.gameObject);
             foreach (var sprite in casterGlideViews)
                 if (sprite != null) Destroy(sprite);
             foreach (var sprite in casterDashViews)
@@ -583,7 +640,8 @@ namespace Lind.CapeHero
             if (body == null) return;
             if (casterFlame != null) casterFlame.enabled = false;
 
-            flightWeight = driftWeight = hoverPhase = casterFlightPhase = 0f;
+            if (casterFlightHead != null) casterFlightHead.enabled = false;
+            flightWeight = driftWeight = hoverPhase = casterFlightPhase = casterSprintTilt = 0f;
             glideDirection = Vector2.zero;
             idleWeight = 0f;
             idleTime = 0f;

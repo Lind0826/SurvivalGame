@@ -58,6 +58,7 @@ public abstract class CombatActor : MonoBehaviour, IStatusReceivable, IResettabl
 
     [SerializeField] private Transform firePoint;
     [SerializeField] private GameObject projectilePrefab;
+    internal GameObject MagicProjectilePrefab => projectilePrefab;
     [SerializeField] private GameObject fireballPrefab;
     [SerializeField] private float projectileSpeed = 14f;
 

@@ -4,7 +4,7 @@ using UnityEngine;
 public sealed class PlayerSprintDust : MonoBehaviour
 {
     private const int TextureSize = 64;
-    private const float DirectionMarkerDistance = 1.42f;
+    private const float DirectionMarkerDistance = 1.56f;
     private static readonly Color Soil = new Color32(174, 131, 81, 255);
     private static readonly Color LightSoil = new Color32(228, 187, 124, 255);
 
@@ -59,7 +59,7 @@ public sealed class PlayerSprintDust : MonoBehaviour
         dustSprite = CreateSprite(DustDensity);
         sparkSprite = CreateSprite(SparkDensity);
         softGrain = CreateSprite(p => Mathf.Exp(-23f * (p - Vector2.one * .5f).sqrMagnitude));
-        arrowSprite = CreateSprite(ArrowDensity);
+        arrowSprite = CreateSprite(ArrowPixel);
         var facing = GetComponentInChildren<Lind.CapeHero.CapeHeroFacing>();
         body = facing != null ? facing.transform : transform;
         additive = new Material(Resources.Load<Shader>("SprintAdditive"));
@@ -89,7 +89,8 @@ public sealed class PlayerSprintDust : MonoBehaviour
             line.enabled = false;
             streams[i] = line;
         }
-        arrow = CreateIndicator("SprintDirection", arrowSprite, character, 8);
+        arrow = CreateIndicator("SprintDirection", arrowSprite, null, -1);
+        // The ground is below Default/-1; character sprites draw above it.
 
         for (int i = 0; i < puffs.Length; i++)
         {
@@ -215,8 +216,8 @@ public sealed class PlayerSprintDust : MonoBehaviour
         float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
         marker.SetPositionAndRotation(center + (Vector3)direction * DirectionMarkerDistance,
             Quaternion.Euler(0f, 0f, angle));
-        marker.localScale = new Vector3(0.39f, 0.32f, 1f);
-        arrow.color = Color.Lerp(accent, WindHighlight, 0.62f);
+        marker.localScale = new Vector3(0.62f, 0.48f, 1f);
+        arrow.color = Color.Lerp(accent, WindHighlight, 0.84f);
     }
 
     // V 모양 설정 (k: 0 = 앞 꼭짓점, 1 = 뒤)
@@ -451,7 +452,10 @@ public sealed class PlayerSprintDust : MonoBehaviour
         _ => LightSoil
     };
 
-    private static Sprite CreateSprite(System.Func<Vector2, float> density)
+    private static Sprite CreateSprite(System.Func<Vector2, float> density) =>
+        CreateSprite(point => new Color32(255, 255, 255, (byte)(255f * density(point))));
+
+    private static Sprite CreateSprite(System.Func<Vector2, Color32> sample)
     {
         var texture = new Texture2D(TextureSize, TextureSize, TextureFormat.RGBA32, false)
         {
@@ -464,7 +468,7 @@ public sealed class PlayerSprintDust : MonoBehaviour
             for (int x = 0; x < TextureSize; x++)
             {
                 Vector2 point = new Vector2(x + 0.5f, y + 0.5f) / TextureSize;
-                pixels[y * TextureSize + x] = new Color32(255, 255, 255, (byte)(255f * density(point)));
+                pixels[y * TextureSize + x] = sample(point);
             }
         }
 
@@ -492,21 +496,28 @@ public sealed class PlayerSprintDust : MonoBehaviour
         return 1f - Mathf.SmoothStep(0f, 1f, diamond);
     }
 
-    private static float ArrowDensity(Vector2 point)
+    private static Color32 ArrowPixel(Vector2 point)
     {
-        float span = Mathf.Abs(point.y - 0.5f);
-        float edge = 0.85f - span * 1.38f;
-        float distance = Mathf.Abs(point.x - edge);
-        float line = 1f - Mathf.SmoothStep(0f, 1f, (distance - 0.055f) / 0.09f);
-        float chevron = line * (1f - Mathf.SmoothStep(0f, 1f, (span - 0.34f) / 0.09f));
-        float dots = Mathf.Max(DirectionDot(point, 0.15f),
-            Mathf.Max(DirectionDot(point, 0.32f), DirectionDot(point, 0.49f)));
-        return Mathf.Max(chevron, dots);
+        // Fold both arms onto one segment, then draw a bright core with a dark outline.
+        Vector2 tip = new Vector2(.85f, 0f);
+        Vector2 arm = new Vector2(-.37f, .30f);
+        Vector2 offset = new Vector2(point.x, Mathf.Abs(point.y - .5f)) - tip;
+        float along = Mathf.Clamp01(Vector2.Dot(offset, arm) / arm.sqrMagnitude);
+        float outlineDistance = (offset - arm * along).magnitude - .058f;
+        outlineDistance = Mathf.Min(outlineDistance, DirectionDotDistance(point, .13f, .032f));
+        outlineDistance = Mathf.Min(outlineDistance, DirectionDotDistance(point, .28f, .041f));
+        outlineDistance = Mathf.Min(outlineDistance, DirectionDotDistance(point, .43f, .049f));
+
+        const float edge = .018f;
+        float core = 1f - Mathf.SmoothStep(0f, 1f, outlineDistance / edge);
+        float alpha = 1f - Mathf.SmoothStep(0f, 1f, (outlineDistance - .021f) / edge);
+        Color fill = Color.Lerp(new Color32(54, 37, 24, 255), Color.white, core);
+        fill.a = alpha;
+        return fill;
     }
 
-    private static float DirectionDot(Vector2 point, float x) =>
-        1f - Mathf.SmoothStep(0f, 1f,
-            (Vector2.Distance(point, new Vector2(x, 0.5f)) - 0.044f) / 0.022f);
+    private static float DirectionDotDistance(Vector2 point, float x, float radius) =>
+        Vector2.Distance(point, new Vector2(x, .5f)) - radius;
 
     private void OnDestroy()
     {

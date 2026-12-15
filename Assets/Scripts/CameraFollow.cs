@@ -11,12 +11,12 @@ public class CameraFollow : MonoBehaviour
     [SerializeField] private float smoothTime = 0.1f;
 
     [Header("모드별 맵 경계")]
-    [SerializeField] private SpriteRenderer fieldMapBounds;
     [SerializeField] private SpriteRenderer pvpBotMapBounds;
 
     private Camera cam;
     private Vector3 velocity = Vector3.zero;
     private bool wasPlaying = false;
+    private SpriteRenderer previousMap;
 
     private void Awake()
     {
@@ -42,7 +42,7 @@ public class CameraFollow : MonoBehaviour
         // 현재 모드에 맞는 맵 선택
         SpriteRenderer currentMap =
             manager.selectedMode == GameFlowManager.GameMode.Field
-            ? fieldMapBounds
+            ? manager.FieldMapSurface
             : pvpBotMapBounds;
 
         Vector3 targetPosition = new Vector3(
@@ -55,8 +55,9 @@ public class CameraFollow : MonoBehaviour
         targetPosition = ClampToMap(targetPosition, currentMap);
 
         // 전투 시작 시 카메라 즉시 이동
-        if (!wasPlaying)
+        if (!wasPlaying || currentMap != previousMap)
         {
+            previousMap = currentMap;
             transform.position = targetPosition;
             velocity = Vector3.zero;
             wasPlaying = true;
