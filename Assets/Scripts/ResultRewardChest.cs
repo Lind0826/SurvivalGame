@@ -7,7 +7,8 @@ public sealed class ResultRewardChest : MonoBehaviour
     private const int Columns = 10;
     private const int Rows = 14;
     private const float FramesPerSecond = 30f;
-    private const int OpenFrame = 96;
+    private const int LastFrame = Columns * Rows - 1;
+    private const int RevealFrame = 100;
     private const int InterruptedFrame = 22;
     private RawImage image;
     private float startedAt;
@@ -25,8 +26,8 @@ public sealed class ResultRewardChest : MonoBehaviour
         view.layer = panel.layer;
         var rect = (RectTransform)view.transform;
         rect.SetParent(panel.transform, false);
-        rect.anchorMin = new Vector2(.5f, .67f);
-        rect.anchorMax = new Vector2(.5f, 1.04f);
+        rect.anchorMin = new Vector2(.45f, .67f);
+        rect.anchorMax = new Vector2(.45f, 1.04f);
         rect.offsetMin = rect.offsetMax = Vector2.zero;
 
         var aspect = view.GetComponent<AspectRatioFitter>();
@@ -41,6 +42,9 @@ public sealed class ResultRewardChest : MonoBehaviour
         return chest;
     }
 
+    public float CardRevealDelay(bool success) =>
+        (success ? RevealFrame : 2 * InterruptedFrame) / FramesPerSecond;
+
     public void Play(bool success)
     {
         cleared = success;
@@ -53,10 +57,10 @@ public sealed class ResultRewardChest : MonoBehaviour
     {
         if (!playing) return;
         int elapsed = Mathf.FloorToInt((Time.unscaledTime - startedAt) * FramesPerSecond);
-        int finish = cleared ? OpenFrame : 2 * InterruptedFrame;
+        int finish = cleared ? LastFrame : 2 * InterruptedFrame;
         if (elapsed >= finish)
         {
-            ShowFrame(cleared ? OpenFrame : 0);
+            ShowFrame(cleared ? LastFrame : 0);
             playing = false;
             return;
         }

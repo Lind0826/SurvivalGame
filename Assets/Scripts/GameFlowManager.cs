@@ -362,9 +362,11 @@ public class GameFlowManager : MonoBehaviour
         {
             var swordsman = firstStageEnemies[0];
             var archer = firstStageEnemies[1];
+            var mage = CloneFieldEnemy(archer, firstDungeon.transform, new Vector2(0f, 3.6f));
+            mage.name = SkeletonMage.EnemyName;
             firstStageEnemies = new[]
             {
-                swordsman, archer,
+                swordsman, archer, mage,
                 CloneFieldEnemy(swordsman, firstDungeon.transform, new Vector2(-4f, 3f)),
                 CloneFieldEnemy(archer, firstDungeon.transform, new Vector2(4f, 3f))
             };
@@ -453,7 +455,8 @@ public class GameFlowManager : MonoBehaviour
         currentState = FlowState.Result;
 
         var rewardMgr = SpiritRewardManager.Instance;
-        int spiritCount = rewardMgr?.ClaimPendingSpirits() ?? 0;
+        int[] amounts = null;
+        int spiritCount = rewardMgr != null ? rewardMgr.ClaimPendingSpirits(out amounts) : 0;
         int matchGold = rewardMgr?.MatchGold ?? 0;
 
         ApplyStateUI();
@@ -464,13 +467,16 @@ public class GameFlowManager : MonoBehaviour
                 resultView = ResultRewardView.Create(resultPanel, resultSummaryText);
             if (resultView != null)
             {
-                resultView.Show(resultTitle, cleared, selectedCharacter == SwordsmanName, spiritCount, matchGold);
+                resultView.Show(resultTitle, cleared, selectedCharacter == SwordsmanName, amounts, matchGold);
                 return;
             }
         }
 
         if (resultSummaryText != null)
-            resultSummaryText.text = $"{(cleared ? "Clear" : "Fail")}\n정령 카드 ×{spiritCount:N0}\n획득 골드 +{matchGold:N0}";
+        {
+            string rewardLine = spiritCount > 0 ? $"\n정령 카드 ×{spiritCount:N0}" : "";
+            resultSummaryText.text = $"{(cleared ? "Clear" : "Fail")}{rewardLine}\n획득 골드 +{matchGold:N0}";
+        }
     }
 
     private void RefreshRoomText()

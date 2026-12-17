@@ -31,6 +31,7 @@ public class EquipmentCardInventoryUI : MonoBehaviour
 
     private SpiritRewardManager spirits;
     private TMP_Text[] spiritCountLabels;
+    private Image[] spiritIcons;
     private TMP_Text enhancementCostLabel;
     private Button hoveredActionButton;
 
@@ -77,19 +78,33 @@ public class EquipmentCardInventoryUI : MonoBehaviour
         SetLabelBounds(heading.rectTransform, 0f, 1f, 1f, new Vector2(16f, -83f), new Vector2(-16f, -44f));
 
         spiritCountLabels = new TMP_Text[4];
-        for (int i = 0; i < spiritCountLabels.Length; i++)
+        spiritIcons = new Image[4];
+        for (int i = 0; i < spiritIcons.Length; i++)
         {
-            var label = CreateMaterialLabel(equippedPanel, fontSource, $"SpiritCount{i}", 27f);
-            float left = (i % 2) * 0.5f;
-            float top = -88f - (i / 2) * 43f;
-            SetLabelBounds(label.rectTransform, left, left + 0.5f, 1f, new Vector2(16f, top - 39f), new Vector2(-10f, top));
+            var cell = new GameObject($"MaterialCell{i}", typeof(RectTransform)).GetComponent<RectTransform>();
+            cell.SetParent(equippedPanel, false);
+            var icon = new GameObject($"Spirit {SpiritRewardManager.DisplayOrder[i]}", typeof(RectTransform), typeof(Image))
+                .GetComponent<Image>();
+            icon.rectTransform.SetParent(cell, false);
+            SetLabelBounds(cell, i * .25f, (i + 1) * .25f, 1f,
+                new Vector2(5, -170), new Vector2(-5, -86));
+            var fit = icon.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            fit.aspectRatio = 1;
+            icon.raycastTarget = false;
+            spiritIcons[i] = icon;
+
+            var label = CreateMaterialLabel(icon.transform, fontSource, $"SpiritCount{i}", 22);
+            SetLabelBounds(label.rectTransform, 0, 1, 0, new Vector2(1, 1), new Vector2(-3, 31));
+            label.alignment = TextAlignmentOptions.BottomRight;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 8;
+            label.fontSizeMax = 22;
+            label.fontStyle = FontStyles.Bold;
+            label.outlineColor = Color.black;
+            label.outlineWidth = .28f;
             spiritCountLabels[i] = label;
         }
-
-        spiritCountLabels[0].color = new Color32(255, 150, 109, 255);
-        spiritCountLabels[1].color = new Color32(151, 207, 255, 255);
-        spiritCountLabels[2].color = new Color32(159, 225, 166, 255);
-        spiritCountLabels[3].color = new Color32(239, 204, 128, 255);
     }
 
     private void RegisterActionHover(Button button)
@@ -161,9 +176,10 @@ public class EquipmentCardInventoryUI : MonoBehaviour
         {
             for (int i = 0; i < spiritCountLabels.Length; i++)
             {
-                var element = (ElementType)((int)SpiritRewardManager.FirstElement + i);
+                var element = SpiritRewardManager.DisplayOrder[i];
                 int owned = spirits?.GetCount(element) ?? 0;
-                spiritCountLabels[i].text = $"{SpiritRewardManager.GetName(element)} 정령  {owned:N0}";
+                spiritCountLabels[i].text = spiritIcons[i].enabled
+                    ? $"×{owned:N0}" : $"{SpiritRewardManager.GetName(element)} ×{owned:N0}";
             }
         }
 
@@ -199,12 +215,26 @@ public class EquipmentCardInventoryUI : MonoBehaviour
             spirits.InventoryChanged -= RefreshSpiritMaterials;
     }
 
-    private void OnEnable()
+    private void BindSpiritMaterials()
     {
         spirits = SpiritRewardManager.Instance;
         if (spirits != null)
             spirits.InventoryChanged += RefreshSpiritMaterials;
 
+        if (spiritIcons != null)
+        {
+            for (int i = 0; i < spiritIcons.Length; i++)
+            {
+                var icon = spiritIcons[i];
+                icon.sprite = spirits != null ? spirits.GetArt(SpiritRewardManager.DisplayOrder[i], true) : null;
+                icon.enabled = icon.sprite != null;
+            }
+        }
+    }
+
+    private void OnEnable()
+    {
+        BindSpiritMaterials();
         selectedCard = null;
 
         RefreshCardList();
@@ -371,6 +401,7 @@ public class EquipmentCardInventoryUI : MonoBehaviour
                     AddFallbackGlyph(cardObject.transform, card);
                 }
                 else cardImage.color = new Color32(73, 52, 42, 255);
+                CardBorderLight.Bind(cardImage, card);
 
                 if (selectedCard == card)
                 {

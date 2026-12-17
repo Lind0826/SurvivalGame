@@ -46,6 +46,7 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
     private bool pursuing;
     private int facingIndex;
     private FieldEnemyAnimation visualAnimation;
+    private bool isMage;
 
     private Vector2 knockbackVelocity;
     private float knockbackTimer;
@@ -76,6 +77,16 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
             }
         }
 
+        isMage = gameObject.name == SkeletonMage.EnemyName;
+        if (isMage)
+        {
+            moveSpeed = 1.85f;
+            stopDistance = 5.2f;
+            attackWindup = .82f;
+            attackCooldown = 2.65f;
+            attackDamage = 14;
+            arrowSpeed = 6.2f;
+        }
         visualAnimation = FieldEnemyAnimation.Create(gameObject.name, sr);
 
         if (visualAnimation != null)
@@ -304,7 +315,8 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
             facingSprites[facingIndex],
             playing && pursuing && speed > 0.05f,
             speed,
-            attackFrame
+            attackFrame,
+            isWindingUp ? 1f - windupTimer / Mathf.Max(.01f, attackWindup) : 0f
         );
     }
 
@@ -357,6 +369,12 @@ public class FieldEnemyAI : MonoBehaviour, IStatusReceivable, IResettable
                 launchPosition,
                 Quaternion.Euler(0f, 0f, angle)
             );
+
+            if (isMage)
+            {
+                SkeletonMage.Launch(arrow, gameObject, attackDirection * arrowSpeed, attackDamage, sr);
+                return;
+            }
 
             arrow.InitEnemyArrow(
                 gameObject,

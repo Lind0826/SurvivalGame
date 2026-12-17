@@ -598,6 +598,12 @@ public abstract class CombatActor : MonoBehaviour, IStatusReceivable, IResettabl
         else
         {
             currentMoveSpeed = 0f;
+            // Charging returns before input polling, including the frame that fires the projectile.
+            if (IsReleasingMagic && !IsBot && magicTimer <= 0f && Input.GetKeyDown(magicSkillKey))
+            {
+                StartMagicSkill();
+                if (IsCharging) return;
+            }
             isSprinting = false;
             stateTimer -= Time.deltaTime;
             if (stateTimer <= 0f)
@@ -877,7 +883,7 @@ public abstract class CombatActor : MonoBehaviour, IStatusReceivable, IResettabl
         }
         else
         {
-            CircleCastFx.Wave(transform.position, card.GetAreaRadius(), card.element);
+            CircleCastFx.Wave(transform.position, card.GetAreaRadius(), card.element, magicCircle: true);
             ExecuteMagicArea(card);
         }
     }
@@ -1001,6 +1007,8 @@ public abstract class CombatActor : MonoBehaviour, IStatusReceivable, IResettabl
         float damageReduction = shieldGuard ? armorBonus.damageReduction
             : IsGuarding ? Mathf.Max(guardDamageReduction, !isRanged && armorType == EquipmentType.Armor ? armorBonus.damageReduction : 0f)
             : (!isRanged && armorType == EquipmentType.Armor) ? armorBonus.damageReduction : 0f;
+        if (amount > 0f && UsesShield && IsGuarding && damageReduction > 0f)
+            ShieldGuardFx.Play(this, Card(EquipmentSlotType.Armor), lastMoveDir);
         bool critical = amount > 0f && damageReduction < 1f && CriticalHit.Roll();
         float finalDamage = amount * Mathf.Max(0f, 1f - damageReduction) *
             (critical ? CriticalHit.DamageMultiplier + extraCritical : 1f);
@@ -1009,6 +1017,7 @@ public abstract class CombatActor : MonoBehaviour, IStatusReceivable, IResettabl
         if (hpBeforeHit > currentHp)
             GetComponent<PlayerResourceBars>()?.ShowDamage(hpBeforeHit - currentHp, hpBeforeHit / maxHp, critical);
 
+        if (hpBeforeHit > currentHp) ArmorHitGlow.Play(this, Card(EquipmentSlotType.Armor));
         if (hpBeforeHit > currentHp && IsCharging) CancelMagicCharge();
         if (finalDamage > 0f && currentHp > 0f && !IsGuarding)
         {

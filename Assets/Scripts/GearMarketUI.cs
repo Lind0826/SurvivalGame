@@ -134,14 +134,32 @@ public sealed class GearMarketUI : MonoBehaviour
         return b;
     }
 
-    void Icon(EquipmentCard card,Transform parent,float x,float y,float w,float h)
+    Image forgeIcon;
+
+    void FlashUpgrade(Image icon)
+    {
+        var go = new GameObject("Upgrade radiance", typeof(RectTransform), typeof(CanvasRenderer), typeof(UpgradeRadiance));
+        var r = (RectTransform)go.transform;
+        r.SetParent(icon.transform, false);
+        r.anchorMin = Vector2.zero;
+        r.anchorMax = Vector2.one;
+        r.pivot = icon.rectTransform.pivot;
+        r.offsetMin = r.offsetMax = Vector2.zero;
+        var fx = go.GetComponent<UpgradeRadiance>();
+        fx.raycastTarget = false;
+        fx.source = icon;
+    }
+
+    Image Icon(EquipmentCard card,Transform parent,float x,float y,float w,float h)
     {
         Sprite icon = card.icon ? card.icon : Cards.GetEquipmentSprite(card);
-        if (!icon) return;
+        if (!icon) return null;
         var image = Box(parent,"Icon",x,y,w,h,Color.white).GetComponent<Image>();
         image.preserveAspect = true;
         image.sprite = icon;
         image.raycastTarget = false;
+        CardBorderLight.Bind(image, card);
+        return image;
     }
 
     void Header(string title)
@@ -240,7 +258,7 @@ public sealed class GearMarketUI : MonoBehaviour
             ()=>SelectMode(2),mode==2,!magic);
         Box(panel,"BaseStats",30,161,460,299,Panel);
         Label("기본 능력치",45,170,123,37,20,Gold,TextAlignmentOptions.Center);
-        Icon(target,panel,45,218,123,190);
+        forgeIcon = Icon(target,panel,45,218,123,190);
         Label(EquipmentCardInventoryUI.DescribeCard(target),192,179,282,266,19,Text,TextAlignmentOptions.TopLeft);
         Box(panel,"SpecialSkill",30,473,460,128,Panel);
         Label("합성 특수 스킬",49,481,405,43,21,Mint);
@@ -275,9 +293,11 @@ public sealed class GearMarketUI : MonoBehaviour
         Label("실패 시 재료만 소모되며 단계는 유지됩니다.",537,438,410,48,18,Gold);
         bool ready=owned>=qty&&Wallet.Gold>=cost;
         ActionButton("Upgrade",ready?"강화하기":"재료 또는 골드 부족",536,509,408,66,()=>{
-            message=Cards.EnhanceCard(target)?$"강화 성공   {target.itemName} +{target.enhanceLevel}":
+            bool success = Cards.EnhanceCard(target);
+            message=success?$"강화 성공   {target.itemName} +{target.enhanceLevel}":
                 "강화 실패   기존 단계가 유지됩니다.";
             Refresh();
+            if (success && forgeIcon) FlashUpgrade(forgeIcon);
         },true,ready);
     }
 
@@ -322,5 +342,91 @@ public sealed class GearMarketUI : MonoBehaviour
             message=Cards.Fuse(target,material)?"합성 완료   "+target.option.Describe(target.enhanceLevel):"재료를 확인하세요.";
             Refresh();
         },true,ready);
+    }
+}
+
+// A single UI mesh follows the card, including its preserveAspect alignment.
+[RequireComponent(typeof(CanvasRenderer))]
+public sealed class UpgradeRadiance : MaskableGraphic
+{
+    protected override void OnEnable()
+    {
+        // Repair instances left in an open panel after a script reload.
+        if (!TryGetComponent<CanvasRenderer>(out _)) gameObject.AddComponent<CanvasRenderer>();
+        base.OnEnable();
+    }
+
+    public Image source;
+    float age;
+    static readonly Color Amber = new Color(1f,.49f,.06f);
+    static readonly Color Gold = new Color(1f,.81f,.26f);
+    static readonly Color Pearl = new Color(1f,1f,.88f);
+
+    void Update()
+    {
+        age += Time.unscaledDeltaTime;
+        if (age >= .85f) Destroy(gameObject);
+        else SetVerticesDirty();
+    }
+
+    static Vector2 Dir(float a) => new Vector2(Mathf.Cos(a),Mathf.Sin(a));
+
+    // Each fan fades from its luminous centre to transparent tips.
+    internal static void Fan(VertexHelper mesh, Vector2 p, Vector2 radius, Color color,
+                    float alpha, int count = 24, float spin = 0, float waist = 1)
+    {
+        if (alpha <= 0) return;
+        int start = mesh.currentVertCount;
+        color.a = Mathf.Clamp01(alpha);
+        mesh.AddVert(p, color, Vector2.zero);
+        color.a = 0;
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 v = Vector2.Scale(radius, Dir(spin + i * 2 * Mathf.PI / count));
+            mesh.AddVert(p + v * (i % 2 == 0 ? 1 : waist), color, Vector2.zero);
+        }
+        for (int i = 0; i < count; i++)
+            mesh.AddTriangle(start, start + 1 + (i+1)%count, start + 1 + i);
+    }
+
+    protected override void OnPopulateMesh(VertexHelper mesh)
+    {
+        mesh.Clear();
+        if (!source || !source.sprite) return;
+        Rect slot = source.GetPixelAdjustedRect();
+        Vector2 size = source.sprite.rect.size;
+        size *= Mathf.Min(slot.width / size.x, slot.height / size.y);
+        Vector2 center = slot.min + Vector2.Scale(slot.size-size,source.rectTransform.pivot) + size*.5f;
+        float t = Mathf.Clamp01(age/.85f);
+        float burst = 1-Mathf.Clamp01(t*2.15f);
+        float expand = 1-Mathf.Pow(1-Mathf.Clamp01(t*2),3);
+        Fan(mesh,center,size*.73f,Amber,1-t);
+        Fan(mesh,center,size*.64f,Gold,.85f*(1-t));
+        Fan(mesh,center,size*.73f,Pearl,burst*2);
+        Fan(mesh,center,size*.48f,Pearl,burst*2);
+
+        for (int i=0; i<16; i++)
+        {
+            float angle = i*Mathf.PI/8+.12f*t;
+            Vector2 dir = Dir(angle);
+            Vector2 edge = Vector2.Scale(size*.5f,dir)/Mathf.Max(Mathf.Abs(dir.x),Mathf.Abs(dir.y));
+            Vector2 tip = center + edge*(.75f+.42f*expand);
+            Fan(mesh,tip,Vector2.one*(i%2==0?32:20),Gold,burst,4,angle,.09f);
+        }
+
+        for (int i=0; i<20; i++)
+        {
+            float u = Mathf.Clamp01((t-(i*7%20)*.019f)/.62f);
+            float sparkle = Mathf.Sin(u*Mathf.PI);
+            float angle = i*Mathf.PI/10+Mathf.PI/4;
+            Vector2 dir = Dir(angle);
+            Vector2 edge = Vector2.Scale(size*.5f,dir)/Mathf.Max(Mathf.Abs(dir.x),Mathf.Abs(dir.y));
+            Vector2 p = center + edge*(.76f+.44f*u) + Vector2.up*(u*u*10);
+            float radius = (i%5==0?23:8+i%4)*sparkle;
+            Fan(mesh,p,Vector2.one*radius,Amber,.78f*sparkle);
+            Fan(mesh,p,new Vector2(.8f,1.25f)*radius,Pearl,sparkle,8,u*.45f,.21f);
+            Fan(mesh,p,Vector2.one*radius*.54f,Gold,sparkle,8,u*.45f+.7854f,.18f);
+            Fan(mesh,p,Vector2.one*radius*.23f,Pearl,sparkle,8);
+        }
     }
 }

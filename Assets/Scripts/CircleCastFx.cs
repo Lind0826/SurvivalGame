@@ -5,13 +5,15 @@ using UnityEngine;
 public sealed class CircleCastFx : MonoBehaviour
 {
     enum Phase { Charge, Flash, Orb, Wave, Quake }
-    enum Mask { Halo, Core, Ring, Rays, Shards }
-    static readonly Sprite[] masks = new Sprite[5];
+    enum Mask { Halo, Core, Ring, Rays, Shards, Tide, Seal, Drop, Spire }
+    static readonly Sprite[] masks = new Sprite[9];
     const float WeaponHitPlaybackSpeed = .65f;
     const float HitRingSeconds = 1f;
     const float WeaponHitScale = .6f;
     static GameObject hitPrefab;
-    readonly SpriteRenderer[] layers = new SpriteRenderer[11];
+    bool areaSpell;
+    ElementType school;
+    SpriteRenderer[] layers = new SpriteRenderer[11];
     CombatActor owner;
     Transform chargeAnchor;
     float chargeDuration;
@@ -117,6 +119,11 @@ public sealed class CircleCastFx : MonoBehaviour
         {
             float u = (x+.5f)*2/n-1, v = (y+.5f)*2/n-1;
             float r = Mathf.Sqrt(u*u+v*v);
+            if (kind is Mask.Tide or Mask.Seal or Mask.Drop or Mask.Spire)
+            {
+                pixels[y*n+x] = SpellPixel(kind,u,v,r);
+                continue;
+            }
             float a;
             if (kind == Mask.Halo) a = Mathf.Pow(Mathf.Max(0,1-r*r),4);
             else if (kind == Mask.Core) a = Mathf.Clamp01((1-r)*5);
@@ -144,6 +151,7 @@ public sealed class CircleCastFx : MonoBehaviour
         var fx = new GameObject("Circle "+mode).AddComponent<CircleCastFx>();
         fx.transform.position = position;
         fx.phase = mode;
+        fx.school = element;
         fx.tint = element switch {
             ElementType.Fire => new Color(1,.09f,.025f),
             ElementType.Wind => new Color(.06f,1,.34f),
@@ -184,10 +192,12 @@ public sealed class CircleCastFx : MonoBehaviour
         orb.Draw();
     }
 
-    public static void Wave(Vector3 origin, float radius, ElementType element)
+    public static void Wave(Vector3 origin, float radius, ElementType element, bool magicCircle = false)
     {
         var fx = Create(element == ElementType.Earth ? Phase.Quake : Phase.Wave,element,origin);
         fx.diameter = 2*radius;
+        fx.areaSpell = magicCircle && (element is ElementType.Water or ElementType.Earth);
+        if (fx.areaSpell) fx.layers = new SpriteRenderer[30];
         if (fx.phase == Phase.Quake)
         {
             fx.Fracture(radius);
@@ -260,6 +270,7 @@ public sealed class CircleCastFx : MonoBehaviour
                 line.startColor = line.endColor = c;
             }
         }
+        if (areaSpell) StoneBurst(t);
         float lift = Mathf.Clamp01(t*1.65f);
         for (int i=0;i<8;i++)
         {
@@ -286,6 +297,95 @@ public sealed class CircleCastFx : MonoBehaviour
         sr.transform.localRotation = Quaternion.Euler(0,0,angle);
         color.a = Mathf.Clamp01(alpha);
         sr.color = color;
+    }
+
+    // Cached masks for the two area spells. Keep the centre clear for combat readability.
+    static Color SpellPixel(Mask kind, float x, float y, float r)
+    {
+        if (kind == Mask.Drop)
+        {
+            float d = new Vector2(x*1.65f*(1+.55f*y), y+.12f).magnitude;
+            Color c = Color.Lerp(new Color(.12f,.57f,1), new Color(.55f,1,1), Mathf.Clamp01(d));
+            if ((x+.22f)*(x+.22f)+(y-.1f)*(y-.1f)<.018f) c = Color.white;
+            c.a = Mathf.Clamp01((.85f-d)*20);
+            return c;
+        }
+        if (kind == Mask.Spire)
+        {
+            float h = (y+1)*.5f;
+            float u = x-.18f*h;
+            float edge = Mathf.Min(.78f-.32f*h, (1-h)*1.85f)-Mathf.Abs(u);
+            float baseEdge = h-.11f*Mathf.Abs(x);
+            float ridge = u+.15f-.22f*h;
+            Color stone = ridge < 0 ? new Color(.83f,.44f,.13f) : new Color(.39f,.17f,.07f);
+            if (h > .59f+.38f*Mathf.Abs(ridge)) stone = new Color(1,.73f,.27f);
+            if (Mathf.Abs(ridge)<.045f || edge<.055f) stone = new Color(1,.91f,.49f);
+            stone.a = Mathf.Clamp01(Mathf.Min(edge,baseEdge)*70);
+            return stone;
+        }
+        float a = Mathf.Atan2(y,x);
+        float strength;
+        if (kind == Mask.Tide)
+        {
+            float wave = Mathf.Sin(6*a+10*r);
+            float crest = .77f+.102f*wave+.027f*Mathf.Sin(12*a+8*r);
+            float d = Mathf.Abs(r-crest);
+            float foam = Mathf.Clamp01(1-d*62);
+            float flow = Mathf.Clamp01(1-d*8)*(.48f+.30f*wave);
+            float swirl = Mathf.Clamp01(1-Mathf.Abs(r-.53f-.08f*Mathf.Sin(6*a+9*r))*48);
+            strength = Mathf.Max(foam,flow)+swirl*.68f;
+        }
+        else
+        {
+            float side = Mathf.Repeat(a+Mathf.PI/6,Mathf.PI/3)-Mathf.PI/6;
+            float hex = r*Mathf.Cos(side);
+            float border = Mathf.Min(Mathf.Abs(hex-.81f),Mathf.Abs(hex-.74f));
+            float diamond = Mathf.Abs(r-.62f)+.62f*Mathf.Abs(side);
+            float mark = Mathf.Abs(diamond-.105f);
+            strength = Mathf.Clamp01(1-Mathf.Min(border,mark)*61);
+        }
+        return new Color(1,1,1,Mathf.Clamp01(strength));
+    }
+
+    void Tide(float t, float size)
+    {
+        float fade = Mathf.Clamp01((1-t)*3);
+        Layer(8,Mask.Tide,size*1.07f,new Color(.06f,.82f,1),.94f*fade,95*t);
+        Layer(9,Mask.Tide,size*(.62f+.46f*t),new Color(.76f,1,1),.87f*fade,-78*t);
+        for (int i=0;i<20;i++)
+        {
+            float u = Mathf.Clamp01((t-.035f*(i%5))/.84f);
+            float a = i*2.39996f+.47f*u;
+            float lift = 4*u*(1-u);
+            float distance = diameter*(.19f+(.23f+.035f*(i%3))*(1-(1-u)*(1-u)));
+            Layer(10+i,Mask.Drop,(.095f+.032f*(i%4))*lift,Color.white,fade*lift);
+            var tr = layers[10+i].transform;
+            tr.localPosition = new Vector3(Mathf.Cos(a),Mathf.Sin(a))*distance
+                             + Vector3.up*(.19f+.11f*(i%4))*lift;
+            tr.localRotation = Quaternion.Euler(0,0,a*Mathf.Rad2Deg-90-110*u);
+        }
+    }
+
+    void StoneBurst(float t)
+    {
+        float spread = 1-Mathf.Pow(1-Mathf.Clamp01(t*3),3);
+        float fade = Mathf.Clamp01((1-t)*2);
+        Layer(8,Mask.Seal,diameter*1.04f*spread,highlight,.92f*fade,30);
+        Layer(9,Mask.Ring,diameter*1.1f*spread,tint,.86f*fade);
+        for (int i=0;i<9;i++)
+        {
+            float u = Mathf.Clamp01((t-.09f-.035f*(i%3))/.78f);
+            float rise = Mathf.SmoothStep(0,1,u*4)*Mathf.SmoothStep(1,0,(u-.62f)/.38f);
+            float height = Mathf.Min(.85f,diameter*.16f)*(.8f+.13f*(i%4));
+            Vector3 root = paths[i][5];
+            Layer(10+i,Mask.Halo,height*1.45f,tint,.85f*rise);
+            layers[10+i].transform.localPosition = root;
+            Layer(19+i,Mask.Spire,height,Color.white,rise*fade);
+            var tr = layers[19+i].transform;
+            tr.localScale = new Vector3(height*.55f,height*rise,1);
+            tr.localRotation = Quaternion.Euler(0,0,-root.normalized.x*28);
+            tr.localPosition = root+tr.up*(height*rise*.43f);
+        }
     }
 
     void LateUpdate()
@@ -327,6 +427,14 @@ public sealed class CircleCastFx : MonoBehaviour
             }
             Layer(5,Mask.Ring,1.7f-p*.55f,highlight,.25f+.35f*p);
             Layer(6,Mask.Halo,1.5f,Color.white,.2f+.5f*p*p);
+            if (!positionedCharge && (school is ElementType.Water or ElementType.Earth))
+            {
+                bool tide = school == ElementType.Water;
+                Mask sigil = tide ? Mask.Tide : Mask.Seal;
+                float width = 1.85f+.62f*p;
+                Layer(7,sigil,width,tint,.62f+.36f*p,age*(tide ? 95 : 26));
+                Layer(8,sigil,width*.78f,highlight,.44f+.48f*p,-age*(tide ? 68 : 19));
+            }
         }
         else if (phase == Phase.Orb)
         {
@@ -354,6 +462,7 @@ public sealed class CircleCastFx : MonoBehaviour
             Layer(5,Mask.Ring,size*1.06f,Color.white,fade);
             Layer(6,Mask.Ring,size*(.4f+.62f*t),highlight,fade);
             Layer(7,Mask.Halo,size,Color.white,Mathf.Clamp01(1.8f-4*t));
+            if (areaSpell) Tide(t,size);
         }
     }
 }

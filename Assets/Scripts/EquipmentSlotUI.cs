@@ -43,8 +43,24 @@ public class EquipmentSlotUI : MonoBehaviour
             card.localScale = new Vector3(scale, scale, 1f);
     }
 
+    private Material goldFrame;
+
+    private void OnDestroy()
+    {
+        if (goldFrame) Destroy(goldFrame);
+    }
+
     private void Awake()
     {
+        if (TryGetComponent<Image>(out var frame) && frame != itemImage)
+        {
+            var shader = Resources.Load<Shader>("EquipmentSlotGold");
+            if (shader && shader.isSupported)
+            {
+                goldFrame = new Material(shader);
+                frame.material = goldFrame;
+            }
+        }
         slotButton = GetComponent<Button>();
 
         if (slotButton != null && canUnequip)
@@ -105,6 +121,7 @@ public class EquipmentSlotUI : MonoBehaviour
         itemImage.sprite = cardSprite != null ? cardSprite : emptySlotSprite;
         itemImage.color = cardSprite != null ? Color.white : emptySlotColor;
         itemImage.enabled = itemImage.sprite != null;
+        CardBorderLight.Bind(itemImage, cardSprite ? card : null);
     }
 
     // 슬롯 클릭 시 장비 해제

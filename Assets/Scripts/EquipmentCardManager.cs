@@ -54,7 +54,7 @@ public class EquipmentCard
         MagicAttackType.Projectile;
 
     public float chargeTime = 1.5f;
-    public float magicCooldown = 5f;
+    public float magicCooldown => 0f;
 
     [Header("필살기 기본 능력치")]
     public float baseDamage = 40f;

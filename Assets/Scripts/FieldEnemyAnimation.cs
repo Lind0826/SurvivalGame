@@ -19,10 +19,11 @@ public sealed class FieldEnemyAnimation
     private readonly bool restingFlip;
     private readonly float strideLift;
     private float phase;
+    private readonly SpriteRenderer crystal;
 
     public SpriteRenderer Renderer { get; }
 
-    private FieldEnemyAnimation(SpriteRenderer source, Sprite[] sprites, bool dragon)
+    private FieldEnemyAnimation(SpriteRenderer source, Sprite[] sprites, bool dragon, Sprite[,] mage = null)
     {
         this.dragon = dragon;
         string[] rowNames = dragon ? DragonRowNames : SkeletonRowNames;
@@ -44,6 +45,26 @@ public sealed class FieldEnemyAnimation
         strideLift = dragon ? 0.035f : 0.025f;
         source.enabled = false;
 
+        if (mage != null)
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                for (int j = 0; j < 4; j++)
+                {
+                    walk[i,j] = mage[i,j == 3 ? 1 : j];
+                    attack[i,j] = mage[i,j == 0 ? 1 : 3];
+                }
+            }
+            Renderer.sprite = walk[0,1];
+            crystal = new GameObject("Staff charge").AddComponent<SpriteRenderer>();
+            crystal.transform.SetParent(visual.transform, false);
+            crystal.sprite = SkeletonMage.Orb;
+            crystal.sortingLayerID = Renderer.sortingLayerID;
+            crystal.sortingOrder = Renderer.sortingOrder + 1;
+            crystal.enabled = false;
+            return;
+        }
+
         foreach (var sprite in sprites)
         {
             string[] parts = sprite.name.Split('_');
@@ -64,6 +85,13 @@ public sealed class FieldEnemyAnimation
     {
         if (source == null) return null;
 
+        if (objectName == SkeletonMage.EnemyName)
+        {
+            var atlas = SkeletonMage.Frames();
+            if (atlas != null) return new FieldEnemyAnimation(source, null, false, atlas);
+            Debug.LogError("Missing SkeletonMageAtlas", source);
+        }
+
         string set = objectName switch
         {
             "Monster_01" => "SkeletonSwordsman",
@@ -77,7 +105,7 @@ public sealed class FieldEnemyAnimation
         return sprites.Length == 0 ? null : new FieldEnemyAnimation(source, sprites, set == "DragonBoss");
     }
 
-    public void UpdatePose(int facing, Sprite idle, bool walking, float speed, int attackFrame)
+    public void UpdatePose(int facing, Sprite idle, bool walking, float speed, int attackFrame, float charge = 0f)
     {
         Sprite pose = null;
         float lift = 0f;
@@ -104,6 +132,21 @@ public sealed class FieldEnemyAnimation
             phase = 0f;
         }
 
+        if (crystal)
+        {
+            pose ??= walk[row,1];
+            crystal.enabled = attackFrame == 1 || attackFrame == 2;
+            if (crystal.enabled)
+            {
+                float x = row == 4 ? .55f : .63f;
+                crystal.transform.localPosition = new Vector3(mirrored ? -x : x, 1.08f, 0);
+                crystal.transform.localScale = Vector3.one * (.25f + .79f * charge);
+                lift = .08f * charge;
+                tilt = (mirrored ? -1 : 1) * 5f * charge;
+            }
+            else if (attackFrame == 3)
+                tilt = mirrored ? 8f : -8f;
+        }
         Renderer.sprite = pose != null ? pose : idle;
         Renderer.flipX = pose != null ? mirrored && (!dragon || row == 1) : restingFlip;
         Renderer.transform.localPosition = new Vector3(0f, lift, 0f);

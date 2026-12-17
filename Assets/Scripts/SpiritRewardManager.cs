@@ -11,10 +11,38 @@ public class SpiritRewardManager : MonoBehaviour
     private readonly int[] owned = new int[(int)LastElement + 1];
     private readonly int[] pending = new int[(int)LastElement + 1];
 
+    [Header("정령 카드 (비워 두면 Resources/SpiritCards 사용)")]
+    [SerializeField] private Sprite fireCard, waterCard, earthCard, windCard;
+    [SerializeField] private Sprite fireSD, waterSD, earthSD, windSD;
+    [SerializeField] private Sprite cardBack;
+
+    public static readonly ElementType[] DisplayOrder =
+        { ElementType.Fire, ElementType.Water, ElementType.Earth, ElementType.Wind };
+
+    public Sprite CardBack => cardBack != null ? cardBack : Resources.Load<Sprite>("SpiritCards/Spirit_Back");
+
+    public Sprite GetArt(ElementType element, bool small)
+    {
+        Sprite art = element switch
+        {
+            ElementType.Fire => small ? fireSD : fireCard,
+            ElementType.Water => small ? waterSD : waterCard,
+            ElementType.Earth => small ? earthSD : earthCard,
+            ElementType.Wind => small ? windSD : windCard,
+            _ => null
+        };
+        if (art != null || !IsSpiritElement(element)) return art;
+        return Resources.Load<Sprite>($"SpiritCards/Spirit_{element}_{(small ? "SD" : "Card")}");
+    }
+
     public event Action InventoryChanged;
     public int Gold { get; private set; } = 1000000;
     public int MatchGold { get; private set; }
-    public void BeginRewards() => MatchGold = 0;
+    public void BeginRewards()
+    {
+        MatchGold = 0;
+        DiscardPendingSpirits();
+    }
 
     public void AwardGold(int amount)
     {
@@ -70,8 +98,11 @@ public class SpiritRewardManager : MonoBehaviour
             pending[(int)element] += count;
     }
 
-    public int ClaimPendingSpirits()
+    public int ClaimPendingSpirits() => ClaimPendingSpirits(out _);
+
+    public int ClaimPendingSpirits(out int[] amounts)
     {
+        amounts = (int[])pending.Clone();
         int claimed = 0;
         for (int i = (int)FirstElement; i <= (int)LastElement; i++)
         {
