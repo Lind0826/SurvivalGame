@@ -5,10 +5,11 @@ using UnityEngine.UI;
 public sealed class DragonBossCombat : MonoBehaviour, IResettable
 {
     private enum Attack { Swipe, Stomp, Breath }
+    private const float SizeMultiplier = 2f;
     private const float SwipeAngle = 58f;
-    private const float SwipeReach = 3.1f;
-    private const float StompRadius = 1.75f;
-    private const float BreathReach = 15f;
+    private const float SwipeReach = 3.1f * SizeMultiplier;
+    private const float StompRadius = 1.75f * SizeMultiplier;
+    private const float BreathReach = 15f * SizeMultiplier;
     private const int FrameSize = 480;
     private const int ArcSegments = 32;
     private const float PixelsPerUnit = 80f;
@@ -39,13 +40,13 @@ public sealed class DragonBossCombat : MonoBehaviour, IResettable
         body = renderer;
         rigidbody2d = GetComponent<Rigidbody2D>();
         health = GetComponent<FieldDropObject>();
-        if (TryGetComponent<CircleCollider2D>(out var hitbox)) hitbox.radius = 1.02f;
+        if (TryGetComponent<CircleCollider2D>(out var hitbox)) hitbox.radius = 1.02f * SizeMultiplier;
         for (int row = 0; row < 4; row++)
         for (int col = 0; col < 4; col++)
         {
             var rect = new Rect(col * FrameSize, (3 - row) * FrameSize, FrameSize, FrameSize);
             poses[row, col] = Sprite.Create(atlas, rect, new Vector2(.5f, .29f),
-                PixelsPerUnit, 0, SpriteMeshType.FullRect);
+                PixelsPerUnit / SizeMultiplier, 0, SpriteMeshType.FullRect);
         }
 
         mouth = new GameObject("Dragon Mouth").transform;
@@ -135,7 +136,7 @@ public sealed class DragonBossCombat : MonoBehaviour, IResettable
             return;
         }
 
-        walking = distance > 2.55f;
+        walking = distance > 2.55f * SizeMultiplier;
         rigidbody2d.linearVelocity = walking ? facing * 2.35f : Vector2.zero;
     }
 
@@ -153,7 +154,7 @@ public sealed class DragonBossCombat : MonoBehaviour, IResettable
             2 => new Vector2(1.60f * side, -.40f),
             _ => new Vector2(.65f, 1.35f)
         };
-        impact = origin + clawOffset;
+        impact = origin + clawOffset * SizeMultiplier;
         windupDuration = next == Attack.Swipe ? .48f : next == Attack.Stomp ? .84f : 1.12f;
         recoveryDuration = next == Attack.Swipe ? .52f : next == Attack.Stomp ? .82f : .74f;
         windup = windupDuration;
@@ -166,7 +167,7 @@ public sealed class DragonBossCombat : MonoBehaviour, IResettable
                 2 => new Vector2(1.88f * side, 1.40f),
                 _ => new Vector2(.32f * facing.x, 2.03f)
             };
-            mouth.position = origin + mouthOffset;
+            mouth.position = origin + mouthOffset * SizeMultiplier;
             Vector2 toTarget = (Vector2)player.transform.position - (Vector2)mouth.position;
             shotDirection = toTarget.sqrMagnitude > .01f ? toTarget.normalized : facing;
             breathCharge = CircleCastFx.ChargeAt(mouth, windupDuration, ElementType.Fire);
@@ -178,7 +179,7 @@ public sealed class DragonBossCombat : MonoBehaviour, IResettable
     {
         attackMark.enabled = true;
         attackMark.loop = attack != Attack.Breath;
-        attackMark.widthMultiplier = attack == Attack.Breath ? .055f : .075f;
+        attackMark.widthMultiplier = (attack == Attack.Breath ? .055f : .075f) * SizeMultiplier;
         if (attack == Attack.Breath)
         {
             attackMark.positionCount = 2;
@@ -239,8 +240,10 @@ public sealed class DragonBossCombat : MonoBehaviour, IResettable
                 Destroy(shot);
                 return;
             }
-            shot.transform.localScale *= 1.12f;
-            projectile.InitEnemyMagic(gameObject, 28f, shotDirection * 10.5f);
+            shot.transform.localScale *= 1.12f * SizeMultiplier;
+            const float breathSpeed = 10.5f;
+            projectile.InitEnemyMagic(gameObject, 28f, shotDirection * breathSpeed);
+            Destroy(shot, BreathReach / breathSpeed);
             CircleCastFx.Launch(shot, mouth.position, shotDirection, ElementType.Fire);
         }
     }

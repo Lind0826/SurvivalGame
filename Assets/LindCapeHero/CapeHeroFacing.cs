@@ -80,7 +80,7 @@ namespace Lind.CapeHero
         private const float WalkCyclesPerSecond = 1.8f;
         private static readonly string[] MovementAtlasPairs = { "NS", "EW", "SENW", "SWNE" };
 
-        private readonly Sprite[,] swordsmanRunViews = new Sprite[8, MovementFrameCount];
+        private readonly Sprite[,] swordsmanRunViews = new Sprite[8, 8];
         private readonly Sprite[,] swordsmanWalkViews = new Sprite[8, MovementFrameCount];
         // For attacks, project the eight facing sectors onto the front, side and back art.
         private static readonly int[] CombatRows = { 1, 2, 2, 2, 1, 1, 0, 1 };
@@ -140,7 +140,7 @@ namespace Lind.CapeHero
                     int separator = sprite.name.IndexOf(suffix, StringComparison.Ordinal);
                     if (separator < 0 ||
                         !int.TryParse(sprite.name.Substring(separator + suffix.Length), out int frame) ||
-                        frame < 0 || frame >= MovementFrameCount)
+                        frame < 0 || frame >= destination.GetLength(1))
                         continue;
 
                     int facing = Array.IndexOf(ViewNames, sprite.name.Substring(0, separator));
@@ -218,15 +218,25 @@ namespace Lind.CapeHero
                 body.sprite = views[6];
         }
 
+        private Vector2 AimDirection => firePoint != null ? (Vector2)firePoint.localPosition : Vector2.zero;
+
+        private static int FacingSector(Vector2 direction) =>
+            direction.sqrMagnitude < 0.0001f ? 6 :
+                Mathf.FloorToInt(Mathf.Repeat(Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg + 22.5f, 360f) / 45f) % 8;
+
+        internal Vector2 VisualFacingDirection
+        {
+            get
+            {
+                float angle = FacingSector(AimDirection) * 45f * Mathf.Deg2Rad;
+                return new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            }
+        }
+
         private void LateUpdate()
         {
-            Vector2 direction = firePoint != null ? (Vector2)firePoint.localPosition : Vector2.zero;
-            int sector = 6;
-            if (direction.sqrMagnitude >= 0.0001f)
-            {
-                float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-                sector = Mathf.FloorToInt(Mathf.Repeat(angle + 22.5f, 360f) / 45f) % 8;
-            }
+            Vector2 direction = AimDirection;
+            int sector = FacingSector(direction);
             bool swordsman = player != null ? player.IsSwordsman : GameFlowManager.Instance != null &&
                 GameFlowManager.Instance.selectedCharacter == GameFlowManager.SwordsmanName;
             // Mean opaque heights in the same 416-unit frame across all eight facings.
@@ -268,7 +278,8 @@ namespace Lind.CapeHero
             else if (running || walking)
             {
                 var cycle = running ? swordsmanRunViews : swordsmanWalkViews;
-                int frame = Mathf.Min(MovementFrameCount - 1, (int)(movementPhase * MovementFrameCount));
+                int count = cycle.GetLength(1);
+                int frame = Mathf.Min(count - 1, (int)(movementPhase * count));
                 view = cycle[sector, frame] ?? view;
                 float speed = running ? RunCyclesPerSecond : WalkCyclesPerSecond;
                 movementPhase = Mathf.Repeat(movementPhase + Time.deltaTime * speed, 1f);

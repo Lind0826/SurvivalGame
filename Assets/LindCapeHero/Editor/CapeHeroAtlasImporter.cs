@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Lind.CapeHero.Editor
 {
-    [ScriptedImporter(8, "lindcapeatlas")]
+    [ScriptedImporter(9, "lindcapeatlas")]
     public sealed class CapeHeroAtlasImporter : ScriptedImporter
     {
         // Source rows run from top to bottom. Unity sprite rectangles start at the bottom.
@@ -48,7 +48,8 @@ namespace Lind.CapeHero.Editor
                 return;
             }
 
-            int width = texture.width / 4;
+            int columns = isCycle && cycleName == "Run" && texture.width == 3072 && texture.height == 1024 ? 8 : 4;
+            int width = texture.width / columns;
             int height = texture.height / 2;
             bool originalSheet = Path.GetFileNameWithoutExtension(sourcePath) == "CapeHeroSheet";
             texture.name = originalSheet ? "CapeHeroViews" : Path.GetFileNameWithoutExtension(context.assetPath);
@@ -62,11 +63,11 @@ namespace Lind.CapeHero.Editor
             float bottomPadding = originalSheet ? 0f : 38f / 512f - 9f / 416f;
             var pivot = new Vector2(0.5f, 136f / 416f + bottomPadding);
             float pixelsPerUnit = 256f * height / 416f;
-            for (int i = 0; i < Views.Length; i++)
+            for (int i = 0; i < columns * 2; i++)
             {
-                var rect = new Rect((i % 4) * width, (1 - i / 4) * height, width, height);
+                var rect = new Rect((i % columns) * width, (1 - i / columns) * height, width, height);
                 var view = Sprite.Create(texture, rect, pivot, pixelsPerUnit, 0, SpriteMeshType.FullRect);
-                view.name = isCycle ? $"{lines[i / 4 + 1]}_{cycleName}{i % 4}" : Views[i];
+                view.name = isCycle ? $"{lines[i / columns + 1]}_{cycleName}{i % columns}" : Views[i];
                 context.AddObjectToAsset(view.name, view);
             }
 

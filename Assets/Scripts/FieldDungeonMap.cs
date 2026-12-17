@@ -3,7 +3,7 @@ using UnityEngine;
 public sealed class FieldDungeonMap : MonoBehaviour
 {
     private const float WallThickness = 1f;
-    private const float GateInset = 2.25f;
+    private const float GateInset = FieldStageGate.ActivationRadius + .25f;
 
     public SpriteRenderer Surface { get; private set; }
     public Vector2 GatePosition { get; private set; }
@@ -29,6 +29,16 @@ public sealed class FieldDungeonMap : MonoBehaviour
         map.AddWall("East Wall", new Vector2(wallCenter.x, 0f), new Vector2(WallThickness, floorHalfSize.y * 2f));
         map.GatePosition = room.transform.TransformPoint(floorHalfSize - Vector2.one * GateInset);
         return map;
+    }
+
+    internal Vector2 KeepProjectileInside(Vector2 position, Vector2 padding)
+    {
+        Vector2 center = Surface.bounds.center;
+        Vector2 limit = (Vector2)Surface.bounds.extents - Vector2.one * (WallThickness + .02f) - padding;
+        limit = Vector2.Max(Vector2.zero, limit);
+        Vector2 offset = position - center;
+        return center + new Vector2(Mathf.Clamp(offset.x, -limit.x, limit.x),
+            Mathf.Clamp(offset.y, -limit.y, limit.y));
     }
 
     private void AddWall(string name, Vector2 center, Vector2 size)

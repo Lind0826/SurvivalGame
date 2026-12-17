@@ -105,6 +105,7 @@ public class GameFlowManager : MonoBehaviour
     [SerializeField] private Vector2 fieldBossEntry = new Vector2(1f, -1.5f);
     private FieldDungeonMap firstDungeon, bossDungeon;
     private FieldStageGate fieldGate;
+    private FieldDropObject[] bossStageEnemies;
     public SpriteRenderer FieldMapSurface => (IsFieldBossStage ? bossDungeon : firstDungeon)?.Surface;
     private PlayerController fieldPlayer;
     public bool IsFieldBossStage { get; private set; }
@@ -115,6 +116,10 @@ public class GameFlowManager : MonoBehaviour
     [Header("UI 텍스트(선택 연결)")]
     [SerializeField] private TMP_Text roomSelectionText;
     [SerializeField] private TMP_Text resultSummaryText;
+    private ResultRewardView resultView;
+    private Canvas matchMessages;
+    private TMP_Text startMessage;
+    private float startMessageUntil;
     [SerializeField] private Image characterPreview;
     [SerializeField] private Image characterSilhouette;
     [SerializeField] private Sprite fireCasterProfile;
@@ -150,7 +155,49 @@ public class GameFlowManager : MonoBehaviour
             return;
         }
 
+        if (startMessage != null && startMessage.enabled)
+        {
+            float remaining = startMessageUntil - Time.unscaledTime;
+            startMessage.enabled = currentState == FlowState.Playing && remaining > 0f;
+            startMessage.alpha = Mathf.Clamp01(remaining / .35f);
+        }
+
         UpdateFieldStage();
+    }
+
+    private TMP_Text CreateMatchMessage(string objectName, float centerY, float fontSize)
+    {
+        if (matchMessages == null)
+        {
+            var overlay = new GameObject("Match Messages", typeof(Canvas), typeof(CanvasScaler));
+            overlay.transform.SetParent(transform, false);
+            matchMessages = overlay.GetComponent<Canvas>();
+            matchMessages.renderMode = RenderMode.ScreenSpaceOverlay;
+            matchMessages.sortingOrder = 120;
+            var scaler = overlay.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = .5f;
+        }
+
+        var message = new GameObject(objectName, typeof(RectTransform), typeof(TextMeshProUGUI), typeof(Shadow));
+        message.transform.SetParent(matchMessages.transform, false);
+        var rect = (RectTransform)message.transform;
+        rect.anchorMin = new Vector2(.2f, centerY - .085f);
+        rect.anchorMax = new Vector2(.8f, centerY + .085f);
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+
+        var label = message.GetComponent<TextMeshProUGUI>();
+        label.alignment = TextAlignmentOptions.Center;
+        label.fontSize = fontSize;
+        label.fontStyle = FontStyles.Bold;
+        label.color = new Color32(255, 224, 137, 255);
+        label.raycastTarget = false;
+        label.enabled = false;
+        var shadow = message.GetComponent<Shadow>();
+        shadow.effectColor = new Color32(29, 16, 12, 235);
+        shadow.effectDistance = new Vector2(3f, -4f);
+        return label;
     }
 
     private void UpdateFieldStage()
@@ -171,7 +218,7 @@ public class GameFlowManager : MonoBehaviour
             gate.transform.SetParent(transform, false);
             gate.transform.position = firstDungeon.GatePosition;
             fieldGate = gate.AddComponent<FieldStageGate>();
-            fieldGate.Initialize();
+            fieldGate.Initialize(CreateMatchMessage("Boss Entry Countdown", .5f, 116f));
         }
 
         fieldGate.gameObject.SetActive(true);
@@ -181,9 +228,31 @@ public class GameFlowManager : MonoBehaviour
         ClearProjectiles();
         RefreshBattleMaps();
         Teleport(fieldPlayer.gameObject, fieldBossEntry);
+        if (bossStageEnemies != null)
+            foreach (var enemy in bossStageEnemies)
+            {
+                enemy.gameObject.SetActive(true);
+                foreach (var resettable in enemy.GetComponents<IResettable>())
+                    resettable.ResetState();
+            }
         fieldBoss.SetActive(true);
         foreach (var resettable in fieldBoss.GetComponents<IResettable>())
             resettable.ResetState();
+    }
+
+    internal void KeepFieldProjectileInside(GameObject projectile)
+    {
+        if (selectedMode != GameMode.Field || !projectile.TryGetComponent<Collider2D>(out var collider))
+            return;
+
+        var dungeon = IsFieldBossStage ? bossDungeon : firstDungeon;
+        if (dungeon == null) return;
+        var bounds = collider.bounds;
+        Vector2 center = bounds.center;
+        Vector2 correction = dungeon.KeepProjectileInside(center, bounds.extents) - center;
+        projectile.transform.position += (Vector3)correction;
+        if (projectile.TryGetComponent<Rigidbody2D>(out var body))
+            body.position = projectile.transform.position;
     }
 
     private static void ClearProjectiles()
@@ -289,7 +358,46 @@ public class GameFlowManager : MonoBehaviour
 
         firstDungeon = FieldDungeonMap.Create(transform, "Field Dungeon 1", first);
         bossDungeon = FieldDungeonMap.Create(transform, "Field Dungeon 2", boss);
+        if (firstStageEnemies is { Length: 2 } && firstStageEnemies[0] != null && firstStageEnemies[1] != null)
+        {
+            var swordsman = firstStageEnemies[0];
+            var archer = firstStageEnemies[1];
+            firstStageEnemies = new[]
+            {
+                swordsman, archer,
+                CloneFieldEnemy(swordsman, firstDungeon.transform, new Vector2(-4f, 3f)),
+                CloneFieldEnemy(archer, firstDungeon.transform, new Vector2(4f, 3f))
+            };
+            bossStageEnemies = new[]
+            {
+                CloneFieldEnemy(swordsman, bossDungeon.transform, new Vector2(3f, 2f)),
+                CloneFieldEnemy(swordsman, bossDungeon.transform, new Vector2(6f, -2f)),
+                CloneFieldEnemy(archer, bossDungeon.transform, new Vector2(6f, 5f))
+            };
+            foreach (var enemy in firstStageEnemies) enemy.HealthScale = .5f;
+            foreach (var enemy in bossStageEnemies) enemy.HealthScale = .5f;
+        }
         return true;
+    }
+
+    private static FieldDropObject CloneFieldEnemy(FieldDropObject source, Transform inactiveMap, Vector2 position)
+    {
+        // Set the name before Awake selects the animation atlas.
+        var enemy = Instantiate(source, position, source.transform.rotation, inactiveMap);
+        enemy.name = source.name;
+        enemy.gameObject.SetActive(false);
+        // The scene source has already run Awake. Remove its generated children
+        // before the clone's Awake builds its own renderer and health bar.
+        foreach (Transform child in enemy.GetComponentsInChildren<Transform>(true))
+        {
+            if (child == enemy.transform ||
+                (child.name != "AnimatedMonsterVisual" && child.name != "PlayerResourceBars"))
+                continue;
+
+            child.gameObject.SetActive(false);
+            Destroy(child.gameObject);
+        }
+        return enemy;
     }
 
     public void StartGame()
@@ -330,28 +438,39 @@ public class GameFlowManager : MonoBehaviour
         {
             PlacePvPStartPositions();
         }
+
+        if (startMessage == null) startMessage = CreateMatchMessage("Start Banner", .80f, 88f);
+        startMessage.text = "Start!!";
+        startMessage.alpha = 1f;
+        startMessage.enabled = true;
+        startMessageUntil = Time.unscaledTime + 1.4f;
     }
 
-    public void ShowResult(string resultTitle)
+    public void ShowResult(string resultTitle, bool cleared)
     {
         if (currentState == FlowState.Result) return;
 
         currentState = FlowState.Result;
 
         var rewardMgr = SpiritRewardManager.Instance;
-        rewardMgr?.ClaimPendingSpirits();
+        int spiritCount = rewardMgr?.ClaimPendingSpirits() ?? 0;
+        int matchGold = rewardMgr?.MatchGold ?? 0;
 
         ApplyStateUI();
 
-        if (resultSummaryText != null)
+        if (resultPanel != null)
         {
-            int totalOwned = rewardMgr != null
-                ? rewardMgr.TotalOwned
-                : 0;
-
-            resultSummaryText.text =
-                $"{resultTitle}\n획득 골드 +{rewardMgr?.MatchGold:N0}   /   보유 골드 {rewardMgr?.Gold:N0}\n총 보유 정령: {totalOwned}개";
+            if (resultView == null)
+                resultView = ResultRewardView.Create(resultPanel, resultSummaryText);
+            if (resultView != null)
+            {
+                resultView.Show(resultTitle, cleared, selectedCharacter == SwordsmanName, spiritCount, matchGold);
+                return;
+            }
         }
+
+        if (resultSummaryText != null)
+            resultSummaryText.text = $"{(cleared ? "Clear" : "Fail")}\n정령 카드 ×{spiritCount:N0}\n획득 골드 +{matchGold:N0}";
     }
 
     private void RefreshRoomText()
@@ -437,6 +556,9 @@ public class GameFlowManager : MonoBehaviour
         }
 
         if (fieldBoss != null) fieldBoss.SetActive(false);
+        if (bossStageEnemies != null)
+            foreach (var enemy in bossStageEnemies)
+                enemy.gameObject.SetActive(false);
         if (firstStageEnemies != null)
             foreach (var enemy in firstStageEnemies)
                 if (enemy != null) enemy.gameObject.SetActive(isField);

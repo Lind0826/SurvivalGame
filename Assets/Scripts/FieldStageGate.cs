@@ -4,17 +4,18 @@ using UnityEngine;
 public sealed class FieldStageGate : MonoBehaviour
 {
     private const float HoldSeconds = 5f;
-    private const float ActivationRadius = .85f;
+    internal const float ActivationRadius = .85f * 3f;
     private SpriteRenderer seal;
     private Material glowMaterial;
-    private TextMeshPro countdown;
+    private TMP_Text countdown;
     private float enteredAt = -1f;
     private int displayedSecond = -1;
 
-    public void Initialize()
+    public void Initialize(TMP_Text screenCountdown)
     {
         seal = gameObject.AddComponent<SpriteRenderer>();
         seal.sprite = CreateSealGlow();
+        transform.localScale = Vector3.one * 3f;
         seal.sortingOrder = -2;
 
         var additive = Resources.Load<Shader>("SprintAdditive");
@@ -24,14 +25,7 @@ public sealed class FieldStageGate : MonoBehaviour
             seal.sharedMaterial = glowMaterial;
         }
 
-        countdown = new GameObject("Countdown").AddComponent<TextMeshPro>();
-        countdown.transform.SetParent(transform, false);
-        countdown.transform.localPosition = Vector3.up * 1.08f;
-        countdown.alignment = TextAlignmentOptions.Center;
-        countdown.fontSize = 3f;
-        countdown.color = new Color(1f, .87f, .61f);
-        countdown.sortingLayerID = SortingLayer.NameToID("Layer 2");
-        countdown.sortingOrder = 10;
+        countdown = screenCountdown;
         countdown.enabled = false;
     }
 
@@ -46,15 +40,17 @@ public sealed class FieldStageGate : MonoBehaviour
 
         float remaining = enteredAt < 0f ? HoldSeconds : HoldSeconds - (Time.time - enteredAt);
         int seconds = standing ? Mathf.CeilToInt(Mathf.Max(0f, remaining)) : -1;
-        countdown.enabled = standing;
+        countdown.enabled = standing && seconds > 0;
         if (standing && seconds != displayedSecond)
         {
             displayedSecond = seconds;
             countdown.text = $"{seconds}s";
         }
 
-        float pulse = .5f + .5f * Mathf.Sin(Time.time * 1.8f);
-        seal.color = new Color(1f, 1f, 1f, standing ? .96f : Mathf.Lerp(.68f, .85f, pulse));
+        float pulse = .5f + .5f * Mathf.Sin(Time.time * 2f * Mathf.PI / 1.35f);
+        float flash = Mathf.Pow(pulse, 2.5f);
+        float opacity = Mathf.Lerp(standing ? .43f : .26f, 1f, flash);
+        seal.color = new Color(1f, Mathf.Lerp(.76f, 1f, flash), Mathf.Lerp(.53f, 1f, flash), opacity);
         return standing && remaining <= 0f;
     }
 

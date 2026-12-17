@@ -5,8 +5,8 @@ public sealed class PlayerSprintDust : MonoBehaviour
 {
     private const int TextureSize = 64;
     private const float DirectionMarkerDistance = 1.56f;
-    private static readonly Color Soil = new Color32(174, 131, 81, 255);
-    private static readonly Color LightSoil = new Color32(228, 187, 124, 255);
+    private static readonly Color Soil = new Color32(203, 151, 69, 255);
+    private static readonly Color LightSoil = new Color32(255, 218, 123, 255);
 
     private sealed class Puff
     {
@@ -40,6 +40,8 @@ public sealed class PlayerSprintDust : MonoBehaviour
     private readonly System.Random visualRandom = new System.Random();
     private SpriteRenderer wave;
     private Transform body;
+    private Lind.CapeHero.CapeHeroFacing facing;
+    private Vector2 previousFacing;
     private Material additive;
     private Texture2D streamFalloff;
     private float sprintAge, nextStar, nextPowder;
@@ -60,7 +62,7 @@ public sealed class PlayerSprintDust : MonoBehaviour
         sparkSprite = CreateSprite(SparkDensity);
         softGrain = CreateSprite(p => Mathf.Exp(-23f * (p - Vector2.one * .5f).sqrMagnitude));
         arrowSprite = CreateSprite(ArrowPixel);
-        var facing = GetComponentInChildren<Lind.CapeHero.CapeHeroFacing>();
+        facing = GetComponentInChildren<Lind.CapeHero.CapeHeroFacing>();
         body = facing != null ? facing.transform : transform;
         additive = new Material(Resources.Load<Shader>("SprintAdditive"));
         streamFalloff = new Texture2D(1,32,TextureFormat.RGBA32,false) { wrapMode = TextureWrapMode.Clamp };
@@ -125,7 +127,11 @@ public sealed class PlayerSprintDust : MonoBehaviour
         float strength = level / (float)EquipmentUpgradeManager.MaxEnhanceLevel;
         ElementType element = level > 0 ? armor.element : ElementType.None;
         Color accent = GetBootColor(element);
-        UpdateIndicators(playing, sprinting, level, accent, element);
+        Vector2 forward = facing != null ? facing.VisualFacingDirection : player.SprintDirection.normalized;
+        if (Vector2.Dot(previousFacing, forward) < .99f)
+            foreach (Puff puff in puffs) puff.Renderer.enabled = false;
+        previousFacing = forward;
+        UpdateIndicators(playing, sprinting, level, accent, element, forward);
 
         if (!sprinting)
         {
@@ -134,11 +140,11 @@ public sealed class PlayerSprintDust : MonoBehaviour
         else if (distance > 0.001f)
         {
             Vector2 direction = movement / distance;
-            float spacing = Mathf.Lerp(0.30f, 0.19f, strength);
+            float spacing = Mathf.Lerp(0.20f, 0.14f, strength);
             while (remainingDistance <= distance)
             {
                 Vector2 foot = previousPosition + direction * remainingDistance + Vector2.down * 0.46f;
-                EmitStep(foot, direction, strength, accent);
+                EmitStep(foot, forward, strength, accent);
                 remainingDistance += spacing;
             }
             remainingDistance -= distance;
@@ -174,13 +180,13 @@ public sealed class PlayerSprintDust : MonoBehaviour
     {
         Vector2 sideways = Vector2.Perpendicular(direction);
         float spread = Random.Range(-0.16f, 0.16f);
-        float size = Random.Range(0.26f, 0.42f) * Mathf.Lerp(1f, 1.45f, strength);
+        float size = Random.Range(0.35f, 0.56f) * Mathf.Lerp(1f, 1.45f, strength);
         float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
         Vector2 position = foot - direction * 0.28f + sideways * spread;
         Vector2 drift = -direction * Random.Range(0.45f, 0.95f) + sideways * (spread * 2.5f);
-        float lifetime = Mathf.Lerp(0.29f, 0.46f, strength);
+        float lifetime = Mathf.Lerp(0.37f, 0.52f, strength);
         Color tint = Color.Lerp(Soil, LightSoil, Random.value);
-        tint.a = Mathf.Lerp(0.66f, 0.89f, strength);
+        tint.a = Mathf.Lerp(0.85f, 0.96f, strength);
         Emit(dustSprite, position, drift, new Vector2(size * 1.55f, size), angle,
             tint, lifetime, 1.85f);
 
@@ -205,14 +211,13 @@ public sealed class PlayerSprintDust : MonoBehaviour
         return renderer;
     }
 
-    private void UpdateIndicators(bool playing, bool sprinting, int level, Color accent, ElementType element)
+    private void UpdateIndicators(bool playing, bool sprinting, int level, Color accent, ElementType element, Vector2 direction)
     {
-        UpdateWave(sprinting ? level : 0, element);
+        UpdateWave(sprinting ? level : 0, element, direction);
         arrow.enabled = playing;
         if (!playing) return;
         var marker = arrow.transform;
         Vector3 center = transform.position + Vector3.down * .10f;
-        Vector2 direction = player.SprintDirection;
         float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
         marker.SetPositionAndRotation(center + (Vector3)direction * DirectionMarkerDistance,
             Quaternion.Euler(0f, 0f, angle));
@@ -240,7 +245,7 @@ public sealed class PlayerSprintDust : MonoBehaviour
         _ => (new Color32(143,227,255,255), new Color32(212,237,250,255), new Color(.88f,1,1,1))
     };
 
-    private void UpdateWave(int level, ElementType element)
+    private void UpdateWave(int level, ElementType element, Vector2 forward)
     {
         wave.enabled = level > 0;
         if (!wave.enabled)
@@ -266,7 +271,6 @@ public sealed class PlayerSprintDust : MonoBehaviour
         var palette = WindPalette(element);
         float before = sprintAge;
         sprintAge += Time.deltaTime;
-        Vector2 forward = player.TravelDirection.normalized;
         Vector3 center = body.position + Vector3.up * (.5f * BodyHeight - .5f * body.lossyScale.y);
         float angle = Mathf.Atan2(forward.y, forward.x) * Mathf.Rad2Deg;
         wave.transform.SetPositionAndRotation(center, Quaternion.Euler(0, 0, angle));
@@ -327,7 +331,7 @@ public sealed class PlayerSprintDust : MonoBehaviour
         while (nextPowder <= sprintAge)
         {
             Vector2 origin = (Vector2)center - delta * ((sprintAge-nextPowder)/dt);
-            Vector2 carry = Vector2.ClampMagnitude(delta/dt, 13f) * .27f;
+            Vector2 carry = forward * (Mathf.Min(delta.magnitude / dt, 13f) * .27f);
             int bands = level - 2;
             for (int j = 0; j < bands; j++)
             {
@@ -487,7 +491,7 @@ public sealed class PlayerSprintDust : MonoBehaviour
     }
 
     private static float CloudLobe(Vector2 point, Vector2 center, float radius) =>
-        1f - Mathf.SmoothStep(0f, 1f, Vector2.Distance(point, center) / radius);
+        1f - Mathf.SmoothStep(0.35f, 1f, Vector2.Distance(point, center) / radius);
 
     private static float SparkDensity(Vector2 point)
     {

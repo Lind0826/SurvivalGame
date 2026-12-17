@@ -62,6 +62,13 @@ public abstract class CombatActor : MonoBehaviour, IStatusReceivable, IResettabl
     [SerializeField] private GameObject fireballPrefab;
     [SerializeField] private float projectileSpeed = 14f;
 
+    [SerializeField, Min(0.1f)]
+    private float fireballSpeed = 6f;
+
+    // 캐릭터별 기본 투사체 속도
+    private float BaseProjectileSpeed =>
+        IsSwordsman || IsBot ? projectileSpeed : fireballSpeed;
+
     [Header("검사 기본 공격 능력치")]
     [SerializeField, Min(0f)] private float swordsmanMeleeDamage = 25f;
     [SerializeField, Min(0.05f)] private float swordsmanMeleeInterval = 0.35f;
@@ -172,6 +179,10 @@ public abstract class CombatActor : MonoBehaviour, IStatusReceivable, IResettabl
 
     public bool IsGuarding => state == PlayerState.Guard && guardActiveTimer > 0f;
     public bool IsInvulnerable => state == PlayerState.Dodge && dodgeInvulnTimer > 0f;
+    internal bool HasRecoverableResource => 
+        (baseHpRegenRate > 0f && currentHp < maxHp) ||
+        (staminaRegenRate > 0f && (currentMana < maxMana || (!isSprinting && currentStamina < maxStamina)));
+
     public bool IsIdleForVisual => !IsStaggered && rb != null && currentHp > 0f &&
         state == PlayerState.IdleMove && knockbackTimer <= 0f &&
         moveInput.sqrMagnitude < .01f && rb.linearVelocity.sqrMagnitude < .01f;
@@ -232,7 +243,7 @@ public abstract class CombatActor : MonoBehaviour, IStatusReceivable, IResettabl
     protected bool CanShoot => skillTimer <= 0 && currentMana >= attackManaCost * (1 + RangedBonus.manaCost);
     protected bool CanCast(EquipmentCard circle) => magicTimer <= 0 &&
         currentMana >= magicCircleManaCost * (1 + circle.GetBonus().manaCost);
-    protected float ShotReach => projectileSpeed * (1 + RangedBonus.projectileSpeed) * 2f;
+    protected float ShotReach => BaseProjectileSpeed * (1 + RangedBonus.projectileSpeed) * 2f;
     protected float CloseReach => attackRange + .65f;
     public int AttackSequence { get; private set; }
     // Estimate the remaining wind-up and travel time using the actual attack tuning.
@@ -247,13 +258,13 @@ public abstract class CombatActor : MonoBehaviour, IStatusReceivable, IResettabl
                 return distance <= chargingMagicCard.GetAreaRadius() + .5f;
             float speed = chargingMagicCard.projectileSpeed * (1 + chargingMagicCard.GetBonus().projectileSpeed);
             seconds += Mathf.Max(0, distance - 1.3f) / Mathf.Max(.01f, speed);
-            return distance <= speed * 2f && Vector2.Dot(chargeDirection, offset.normalized) > .8f;
+            return Vector2.Dot(chargeDirection, offset.normalized) > .8f;
         }
         if (!InAttack || !attackReleasePending) return false;
         seconds = Mathf.Max(0, stateTimer - attackMotionDuration * .5f);
         if (state == PlayerState.Attack) return distance <= CloseReach + .8f;
         seconds += Mathf.Max(0, distance - 1.3f) / Mathf.Max(.01f, ShotReach * .5f);
-        return distance <= ShotReach && Vector2.Dot(lastMoveDir, offset.normalized) > .8f;
+        return Vector2.Dot(lastMoveDir, offset.normalized) > .8f;
     }
     protected virtual void AimAtRelease() { }
 
@@ -335,6 +346,7 @@ public abstract class CombatActor : MonoBehaviour, IStatusReceivable, IResettabl
         currentMana = maxMana;
         gameObject.AddComponent<PlayerResourceBars>();
         gameObject.AddComponent<PlayerSprintDust>();
+        gameObject.AddComponent<PendantRecoveryEffect>();
         throwingDagger = Resources.Load<Sprite>("LindCapeHero/SwordsmanCombat/ThrowingDagger");
     }
 
@@ -758,9 +770,7 @@ public abstract class CombatActor : MonoBehaviour, IStatusReceivable, IResettabl
         }
 
         if (proj.TryGetComponent<Rigidbody2D>(out var projRb))
-            projRb.linearVelocity = direction * projectileSpeed * (1f + RangedBonus.projectileSpeed);
-
-        Destroy(proj, 2f);
+            projRb.linearVelocity = direction * BaseProjectileSpeed * (1f + RangedBonus.projectileSpeed);
     }
 
     // Q: 마법진 스킬. 장착한 마법진 속성에 따라 효과가 달라진다.
@@ -887,7 +897,8 @@ public abstract class CombatActor : MonoBehaviour, IStatusReceivable, IResettabl
         // 강화 단계에 따른 투사체 크기
         proj.transform.localScale *= card.GetProjectileSize();
 
-        CircleCastFx.Launch(proj, firePoint.position, chargeDirection, card.element);
+        GameFlowManager.Instance?.KeepFieldProjectileInside(proj);
+        CircleCastFx.Launch(proj, proj.transform.position, chargeDirection, card.element);
 
         if (proj.TryGetComponent<Projectile>(out var pScript))
         {
@@ -903,8 +914,6 @@ public abstract class CombatActor : MonoBehaviour, IStatusReceivable, IResettabl
             projRb.linearVelocity =
                 chargeDirection * card.projectileSpeed * (1f + card.GetBonus().projectileSpeed);
         }
-
-        Destroy(proj, 2f);
     }
 
     // 자신 중심 범위형 마법진

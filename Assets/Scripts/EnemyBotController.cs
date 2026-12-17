@@ -7,6 +7,12 @@ public sealed class EnemyBotController : CombatActor
     private enum Tactic { Close, Shoot, Circle, Flank }
 
     [SerializeField] private BotType botType;
+    [Header("AI 원거리 공격 개시 거리")]
+    [SerializeField, Min(0.1f)]
+    private float rangedAttackDistance = 10f;
+
+    [SerializeField, Min(0.1f)]
+    private float magicAttackDistance = 10f;
     public BotType CharacterType => botType;
     public override bool IsSwordsman => botType == BotType.Swordsman;
     private readonly EquipmentCard[] cards = new EquipmentCard[3];
@@ -98,7 +104,7 @@ public sealed class EnemyBotController : CombatActor
     {
         // Reconsider after each release or a short movement commitment.
         float close = IsSwordsman ? 5f : 2f;
-        float shoot = CanShoot && distance <= ShotReach ? (IsSwordsman ? 2f : 5f) : 0f;
+        float shoot = CanShoot && distance <= rangedAttackDistance ? (IsSwordsman ? 2f : 5f) : 0f;
         float cast = CanCast(circle) ? settings.castWeight : 0f;
         if (tactic == Tactic.Shoot) shoot = 0f;
         if (tactic == Tactic.Close) close *= .4f;
@@ -159,12 +165,12 @@ public sealed class EnemyBotController : CombatActor
         var circle = Card(EquipmentSlotType.MagicCircle);
         if (Time.time >= nextDecision) Decide(distance, circle);
         float castReach = circle.magicAttackType == MagicAttackType.Area
-            ? circle.GetAreaRadius() * .8f
-            : circle.projectileSpeed * (1 + circle.GetBonus().projectileSpeed) * 2f;
+     ? circle.GetAreaRadius() * .8f
+     : magicAttackDistance;
         Command cmd = new Command { aim = toward };
         cmd.magic = tactic == Tactic.Circle && distance <= castReach && CanCast(circle);
         cmd.melee = tactic == Tactic.Close && distance <= CloseReach && CanPunch;
-        cmd.ranged = tactic == Tactic.Shoot && distance <= ShotReach && CanShoot;
+        cmd.ranged = tactic == Tactic.Shoot && distance <= rangedAttackDistance && CanShoot;
         if (reacting && reactAt - Time.time < .4f)
             return new Command { aim = toward };
         if (cmd.magic || cmd.melee || cmd.ranged)

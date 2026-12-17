@@ -70,20 +70,20 @@ public class SpiritRewardManager : MonoBehaviour
             pending[(int)element] += count;
     }
 
-    public void ClaimPendingSpirits()
+    public int ClaimPendingSpirits()
     {
-        bool changed = false;
+        int claimed = 0;
         for (int i = (int)FirstElement; i <= (int)LastElement; i++)
         {
             if (pending[i] == 0) continue;
 
             owned[i] += pending[i];
+            claimed += pending[i];
             pending[i] = 0;
-            changed = true;
         }
 
-        if (changed)
-            InventoryChanged?.Invoke();
+        if (claimed > 0) InventoryChanged?.Invoke();
+        return claimed;
     }
 
     public void DiscardPendingSpirits() => Array.Clear(pending, 0, pending.Length);
